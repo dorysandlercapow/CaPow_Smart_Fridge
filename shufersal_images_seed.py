@@ -27,6 +27,8 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290000120874": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VTZ22_L_P_120874_1.png",
   "1246979": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XPS38_L_P_1246979_1.png",
   "7290001246979": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XPS38_L_P_1246979_1.png",
+  "1361085": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KKK24_L_P_1361085_1.png",
+  "7290001361085": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KKK24_L_P_1361085_1.png",
   "136158": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SJV24_L_P_136158_1.png",
   "7290000136158": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SJV24_L_P_136158_1.png",
   "136240": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SMZ16_L_P_136240_1.png",
@@ -99,10 +101,18 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290002824466": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/REH32_L_P_2824466_1.png",
   "2824640": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RKZ26_L_P_2824640_1.png",
   "7290002824640": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RKZ26_L_P_2824640_1.png",
+  "2868996": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FAZ48_L_P_2868996_1.png",
+  "7290002868996": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FAZ48_L_P_2868996_1.png",
   "3009183": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EKU24_L_P_3009183_1.png",
   "7290003009183": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EKU24_L_P_3009183_1.png",
   "3009596": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FAR32_L_P_3009596_1.png",
   "7290003009596": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FAR32_L_P_3009596_1.png",
+  "3029181": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HZY24_L_P_3029181_1.png",
+  "7290003029181": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HZY24_L_P_3029181_1.png",
+  "3029433": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJQ24_L_P_3029433_1.png",
+  "7290003029433": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJQ24_L_P_3029433_1.png",
+  "3029792": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IXL32_L_P_3029792_1.png",
+  "7290003029792": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IXL32_L_P_3029792_1.png",
   "3029815": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IYI28_L_P_3029815_1.png",
   "7290003029815": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IYI28_L_P_3029815_1.png",
   "3158850": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RVF30_L_P_3158850_1.png",
@@ -138,12 +148,16 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "4084500853553": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYC50_L_P_4084500853553_1.png",
   "40974": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HOX24_L_P_40974_1.png",
   "7290000040974": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HOX24_L_P_40974_1.png",
+  "4119133": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJE22_L_P_4119133_1.png",
+  "7290004119133": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJE22_L_P_4119133_1.png",
   "4120061": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JSW14_L_P_4120061_1.png",
   "7290004120061": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JSW14_L_P_4120061_1.png",
   "4122270": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MZV18_L_P_4122270_1.png",
   "7290004122270": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MZV18_L_P_4122270_1.png",
   "4122348": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NCV24_L_P_4122348_1.png",
   "7290004122348": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NCV24_L_P_4122348_1.png",
+  "4122676": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPL28_L_P_4122676_1.png",
+  "7290004122676": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPL28_L_P_4122676_1.png",
   "4122683": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png",
   "7290004122683": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png",
   "4125578": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RXB32_L_P_4125578_1.png",
@@ -164,6 +178,10 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290004127817": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VFE30_L_P_4127817_1.png",
   "4127862": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VGX30_L_P_4127862_1.png",
   "7290004127862": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VGX30_L_P_4127862_1.png",
+  "4129101": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCO18_L_P_4129101_1.png",
+  "7290004129101": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCO18_L_P_4129101_1.png",
+  "4129156": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XER28_L_P_4129156_1.png",
+  "7290004129156": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XER28_L_P_4129156_1.png",
   "4129545": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XTQ30_L_P_4129545_1.png",
   "7290004129545": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XTQ30_L_P_4129545_1.png",
   "4130794": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZPR28_L_P_4130794_1.png",
@@ -186,8 +204,18 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290000042435": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JTC18_L_P_42435_1.png",
   "42503": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JVS14_L_P_42503_1.png",
   "7290000042503": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JVS14_L_P_42503_1.png",
+  "42855": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KJG24_L_P_42855_1.png",
+  "7290000042855": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KJG24_L_P_42855_1.png",
+  "43890": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LXB24_L_P_43890_1.png",
+  "7290000043890": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LXB24_L_P_43890_1.png",
+  "43944": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LZD24_L_P_43944_1.png",
+  "7290000043944": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LZD24_L_P_43944_1.png",
   "44880": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NJD24_L_P_44880_1.png",
   "7290000044880": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NJD24_L_P_44880_1.png",
+  "45771": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ORK24_L_P_45771_1.png",
+  "7290000045771": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ORK24_L_P_45771_1.png",
+  "4584351": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UOE30_L_P_4584351_1.png",
+  "7290004584351": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UOE30_L_P_4584351_1.png",
   "4584528": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UUZ36_L_P_4584528_1.png",
   "7290004584528": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UUZ36_L_P_4584528_1.png",
   "46": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ATU10_L_P_46_1.png",
@@ -218,6 +246,8 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290000048185": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGG26_L_P_48185_1.png",
   "48192": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGN24_L_P_48192_1.png",
   "7290000048192": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGN24_L_P_48192_1.png",
+  "48413": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SPA20_L_P_48413_1.png",
+  "7290000048413": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SPA20_L_P_48413_1.png",
   "4860019001346": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LXB42_L_P_4860019001346_1.png",
   "4860019001414": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LZR38_L_P_4860019001414_1.png",
   "497112": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GIR24_L_P_497112_1.png",
@@ -253,6 +283,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290000536743": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MYY28_L_P_536743_1.png",
   "537566": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OEP32_L_P_537566_1.png",
   "7290000537566": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OEP32_L_P_537566_1.png",
+  "5410126406061": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EBM36_L_P_5410126406061_1.png",
   "5411188081852": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AJT52_L_P_5411188081852_1.png",
   "5411188115434": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YBJ46_L_P_5411188115434_1.png",
   "5411188127697": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFA60_L_P_5411188127697_1.png",
@@ -262,12 +293,17 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290005416415": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKQ26_L_P_5416415_1.png",
   "5416491": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DNO30_L_P_5416491_1.png",
   "7290005416491": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DNO30_L_P_5416491_1.png",
+  "55329": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVA24_L_P_55329_1.png",
+  "7290000055329": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVA24_L_P_55329_1.png",
+  "55343": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVO20_L_P_55343_1.png",
+  "7290000055343": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVO20_L_P_55343_1.png",
   "55350": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVV18_L_P_55350_1.png",
   "7290000055350": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVV18_L_P_55350_1.png",
   "554624": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NKR26_L_P_554624_1.png",
   "7290000554624": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NKR26_L_P_554624_1.png",
   "56845": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
   "7290000056845": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
+  "5702018062760": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VQF44_L_P_5702018062760_1.png",
   "57088": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FKR28_L_P_57088_1.png",
   "7290000057088": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FKR28_L_P_57088_1.png",
   "57118": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FLV22_L_P_57118_1.png",
@@ -282,6 +318,10 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290005838972": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EMV42_L_P_5838972_1.png",
   "5839078": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EQX40_L_P_5839078_1.png",
   "7290005839078": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EQX40_L_P_5839078_1.png",
+  "5839108": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ESB34_L_P_5839108_1.png",
+  "7290005839108": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ESB34_L_P_5839108_1.png",
+  "5839313": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZY32_L_P_5839313_1.png",
+  "7290005839313": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZY32_L_P_5839313_1.png",
   "5906485301012": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EKJ44_L_P_5906485301012_1.png",
   "5992735": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XYU40_L_P_5992735_1.png",
   "7290005992735": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XYU40_L_P_5992735_1.png",
@@ -335,6 +375,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290000072753": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CPE24_L_P_72753_1.png",
   "72777": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png",
   "7290000072777": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png",
+  "7290010116355": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QQE40_L_P_7290010116355_1.png",
   "7290010471669": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WGC52_L_P_7290010471669_1.png",
   "7290010822430": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VCX38_L_P_7290010822430_1.png",
   "7290010945481": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VDQ50_L_P_7290010945481_1.png",
@@ -346,6 +387,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290011018917": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZUC46_L_P_7290011018917_1.png",
   "7290011051358": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VTV42_L_P_7290011051358_1.png",
   "7290011133634": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NMH40_L_P_7290011133634_1.png",
+  "7290011194246": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZDN46_L_P_7290011194246_1.png",
   "7290011426293": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EKK46_L_P_7290011426293_1.png",
   "7290011525316": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UWZ42_L_P_7290011525316_1.png",
   "7290012226120": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ROZ34_L_P_7290012226120_1.png",
@@ -365,6 +407,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290014369962": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYL58_L_P_7290014369962_1.png",
   "7290014455467": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NLC54_L_P_7290014455467_1.png",
   "7290014758100": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TCV44_L_P_7290014758100_1.png",
+  "7290014758117": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TDM52_L_P_7290014758117_1.png",
   "7290014758162": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TFF52_L_P_7290014758162_1.png",
   "7290014758544": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TTX56_L_P_7290014758544_1.png",
   "7290014760141": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WDI42_L_P_7290014760141_1.png",
@@ -417,6 +460,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290102394821": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XFY48_L_P_7290102394821_1.png",
   "7290102394845": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XGW54_L_P_7290102394845_1.png",
   "7290102395224": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XVL46_L_P_7290102395224_1.png",
+  "7290102396399": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZOQ60_L_P_7290102396399_1.png",
   "7290102396405": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZOW48_L_P_7290102396405_1.png",
   "7290102396665": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZYW56_L_P_7290102396665_1.png",
   "7290102396672": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZZD54_L_P_7290102396672_1.png",
@@ -425,6 +469,8 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290102397600": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BIV46_L_P_7290102397600_1.png",
   "7290102397617": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BJM54_L_P_7290102397617_1.png",
   "7290102398065": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CAS52_L_P_7290102398065_1.png",
+  "7290102398560": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTT52_L_P_7290102398560_1.png",
+  "7290102398577": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CUK60_L_P_7290102398577_1.png",
   "7290102399635": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EJC56_L_P_7290102399635_1.png",
   "7290102399642": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EJJ54_L_P_7290102399642_1.png",
   "7290102399796": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EPH64_L_P_7290102399796_1.png",
@@ -440,6 +486,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290104726262": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OCT48_L_P_7290104726262_1.png",
   "7290104726712": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OUB48_L_P_7290104726712_1.png",
   "7290105363572": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UWR50_L_P_7290105363572_1.png",
+  "7290105368331": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BXS48_L_P_7290105368331_1.png",
   "7290105692771": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NWE56_L_P_7290105692771_1.png",
   "7290105693341": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OSC50_L_P_7290105693341_1.png",
   "7290106525504": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XSJ46_L_P_7290106525504_1.png",
@@ -450,12 +497,17 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290106577503": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WQI52_L_P_7290106577503_1.png",
   "7290106577541": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
   "7290106577572": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
+  "7290106651265": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BTI50_L_P_7290106651265_1.png",
+  "7290106654099": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FYI58_L_P_7290106654099_1.png",
+  "7290106663121": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/THI44_L_P_7290106663121_1.png",
   "7290106773325": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AHY52_L_P_7290106773325_1.png",
   "7290106773370": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AJR52_L_P_7290106773370_1.png",
   "7290106773479": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ANW62_L_P_7290106773479_1.png",
   "7290106773523": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/APO52_L_P_7290106773523_1.png",
   "7290107874502": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RGX52_L_P_7290107874502_1.png",
   "7290107932080": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YLL48_L_P_7290107932080_1.png",
+  "7290107954976": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GIB66_L_P_7290107954976_1.png",
+  "7290107957991": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KUA66_L_P_7290107957991_1.png",
   "7290109580609": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TCK56_L_P_7290109580609_1.png",
   "7290109581101": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TVI44_L_P_7290109581101_1.png",
   "7290109581538": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UMD58_L_P_7290109581538_1.png",
@@ -491,29 +543,45 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290110118624": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IZH42_L_P_7290110118624_1.png",
   "7290110118631": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IZO40_L_P_7290110118631_1.png",
   "7290110321277": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WTQ42_L_P_7290110321277_1.png",
+  "7290110322946": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZFV46_L_P_7290110322946_1.png",
   "7290110323301": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTM32_L_P_7290110323301_1.png",
+  "7290110324551": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BPO40_L_P_7290110324551_1.png",
   "7290110324926": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CDZ46_L_P_7290110324926_1.png",
   "7290110325084": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CKB42_L_P_7290110325084_1.png",
+  "7290110325510": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DAL36_L_P_7290110325510_1.png",
   "7290110325619": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DEQ46_L_P_7290110325619_1.png",
+  "7290110326210": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EBJ34_L_P_7290110326210_1.png",
+  "7290110328221": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HAS38_L_P_7290110328221_1.png",
+  "7290110328764": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HVP50_L_P_7290110328764_1.png",
   "7290110329136": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJX44_L_P_7290110329136_1.png",
   "7290110557423": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ICE46_L_P_7290110557423_1.png",
   "7290110558314": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JKL46_L_P_7290110558314_1.png",
+  "7290110559038": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KMH50_L_P_7290110559038_1.png",
+  "7290110560836": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NDL48_L_P_7290110560836_1.png",
   "7290110563462": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RAL46_L_P_7290110563462_1.png",
   "7290110565527": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UBW50_L_P_7290110565527_1.png",
   "7290110566975": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WFO58_L_P_7290110566975_1.png",
+  "7290110568276": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YDP54_L_P_7290110568276_1.png",
   "7290110571382": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTB46_L_P_7290110571382_1.png",
+  "7290110573058": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FFN48_L_P_7290110573058_1.png",
   "7290110573751": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GGE48_L_P_7290110573751_1.png",
+  "7290110577254": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LKX50_L_P_7290110577254_1.png",
+  "7290110577261": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LLE48_L_P_7290110577261_1.png",
   "7290110578053": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MPQ48_L_P_7290110578053_1.png",
   "7290110579463": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ORW54_L_P_7290110579463_1.png",
   "7290111346811": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FVG44_L_P_7290111346811_1.png",
   "7290111346989": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
   "7290111347108": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GGR44_L_P_7290111347108_1.png",
   "7290111347115": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GGY42_L_P_7290111347115_1.png",
+  "7290111566127": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGM48_L_P_7290111566127_1.png",
   "7290111568206": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VIL48_L_P_7290111568206_1.png",
   "7290112330352": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ETT38_L_P_7290112330352_1.png",
   "7290112330390": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EVF40_L_P_7290112330390_1.png",
   "7290112331984": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HEN50_L_P_7290112331984_1.png",
+  "7290112332691": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IFS46_L_P_7290112332691_1.png",
   "7290112336712": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OEJ44_L_P_7290112336712_1.png",
+  "7290112342102": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WDR34_L_P_7290112342102_1.png",
+  "7290112343420": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YCJ38_L_P_7290112343420_1.png",
   "7290112344724": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AAN46_L_P_7290112344724_1.png",
   "7290112344755": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ABS50_L_P_7290112344755_1.png",
   "7290112348548": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FRP54_L_P_7290112348548_1.png",
@@ -532,6 +600,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290114313278": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ACD48_L_P_7290114313278_1.png",
   "7290114313360": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AFH40_L_P_7290114313360_1.png",
   "7290114313377": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AFY48_L_P_7290114313377_1.png",
+  "7290114313568": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ANH50_L_P_7290114313568_1.png",
   "7290114314626": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CBZ46_L_P_7290114314626_1.png",
   "7290115201680": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OHL42_L_P_7290115201680_1.png",
   "7290115201703": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OII38_L_P_7290115201703_1.png",
@@ -551,6 +620,9 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290116935416": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZP54_L_P_7290116935416_1.png",
   "7290116936116": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GAN52_L_P_7290116936116_1.png",
   "7290116936307": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GHW54_L_P_7290116936307_1.png",
+  "7290116936512": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GPT52_L_P_7290116936512_1.png",
+  "7290116936529": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GQK60_L_P_7290116936529_1.png",
+  "7290116936932": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HFX58_L_P_7290116936932_1.png",
   "7290117384572": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TKV56_L_P_7290117384572_1.png",
   "7290117384589": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TLM64_L_P_7290117384589_1.png",
   "7290117384596": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TLT62_L_P_7290117384596_1.png",
@@ -559,11 +631,16 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290117860991": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WEQ60_L_P_7290117860991_1.png",
   "7290118426202": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AHN44_L_P_7290118426202_1.png",
   "7290118426240": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png",
+  "7290119039937": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YES60_L_P_7290119039937_1.png",
   "7290119040674": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZHB50_L_P_7290119040674_1.png",
   "7290119043095": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CWE50_L_P_7290119043095_1.png",
   "7290119370177": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SSG54_L_P_7290119370177_1.png",
+  "7290119370351": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SYY48_L_P_7290119370351_1.png",
   "7290119370955": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TWE58_L_P_7290119370955_1.png",
   "7290119372997": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WWS66_L_P_7290119372997_1.png",
+  "7290119373017": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WXM50_L_P_7290119373017_1.png",
+  "7290119373024": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WXT48_L_P_7290119373024_1.png",
+  "7290119373048": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WYR54_L_P_7290119373048_1.png",
   "7290119373253": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XGO52_L_P_7290119373253_1.png",
   "7290119374946": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTR62_L_P_7290119374946_1.png",
   "7290119374953": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTY60_L_P_7290119374953_1.png",
@@ -572,6 +649,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290119377480": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DND58_L_P_7290119377480_1.png",
   "7290119380916": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IPH56_L_P_7290119380916_1.png",
   "7290119382576": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LBD60_L_P_7290119382576_1.png",
+  "7290119383085": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LUS56_L_P_7290119383085_1.png",
   "7290119384242": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NNF52_L_P_7290119384242_1.png",
   "7290119384822": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OJN56_L_P_7290119384822_1.png",
   "7290119384839": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OKE64_L_P_7290119384839_1.png",
@@ -580,6 +658,8 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290119385607": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PNS58_L_P_7290119385607_1.png",
   "7290119385768": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PTX66_L_P_7290119385768_1.png",
   "7290119386079": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFW62_L_P_7290119386079_1.png",
+  "7290119386239": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QMA60_L_P_7290119386239_1.png",
+  "7290119386949": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RNI68_L_P_7290119386949_1.png",
   "7290119390731": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCU52_L_P_7290119390731_1.png",
   "7290119770298": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MPN62_L_P_7290119770298_1.png",
   "7290119776993": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WNA70_L_P_7290119776993_1.png",
@@ -591,6 +671,9 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7290121161886": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RED52_L_P_7290121161886_1.png",
   "7290121166850": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YNB48_L_P_7290121166850_1.png",
   "7290122780352": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TIV48_L_P_7290122780352_1.png",
+  "72940754": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZMP38_L_P_72940754_1.png",
+  "72940761": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZMW36_L_P_72940761_1.png",
+  "72940952": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZUF38_L_P_72940952_1.png",
   "7296073134442": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SHN52_L_P_7296073134442_1.png",
   "7296073134459": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SIE60_L_P_7296073134459_1.png",
   "7296073134534": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SLB54_L_P_7296073134534_1.png",
@@ -681,12 +764,20 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "7296073773030": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AYP54_L_P_7296073773030_1.png",
   "72961506": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EET36_L_P_72961506_1.png",
   "72961544": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EGF38_L_P_72961544_1.png",
+  "72991008": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VVL36_L_P_72991008_1.png",
   "72993637": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZSO46_L_P_72993637_1.png",
   "7394376621451": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZUA58_L_P_7394376621451_1.png",
   "7394376621703": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ADS58_L_P_7394376621703_1.png",
   "7613036314114": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XPJ40_L_P_7613036314114_1.png",
   "7617014149330": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XFN46_L_P_7617014149330_1.png",
   "7617014149354": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XGL52_L_P_7617014149354_1.png",
+  "7622010001858": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TPR40_L_P_7622010001858_1.png",
+  "7622201120931": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG36_L_P_7622201120931_1.png",
+  "7622201401900": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PTT34_L_P_7622201401900_1.png",
+  "7622210137234": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PWD40_L_P_7622210137234_1.png",
+  "7622210826053": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UVE44_L_P_7622210826053_1.png",
+  "7622300489427": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GYM54_L_P_7622300489427_1.png",
+  "7622300489434": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GYT52_L_P_7622300489434_1.png",
   "787269088481": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OHE68_L_P_787269088481_1.png",
   "8000215204684": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VSN40_L_P_8000215204684_1.png",
   "8001841625188": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HFH52_L_P_8001841625188_1.png",
@@ -699,6 +790,7 @@ SEED_IMAGE_BY_CODE: dict[str, str] = {
   "8016741432606": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GLJ48_L_P_8016741432606_1.png",
   "8263658": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DHZ38_L_P_8263658_1.png",
   "7290008263658": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DHZ38_L_P_8263658_1.png",
+  "8606018615827": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NYI58_L_P_8606018615827_1.png",
   "8683608071010": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CNB48_L_P_8683608071010_1.png",
   "8683608071027": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CNS56_L_P_8683608071027_1.png",
   "8711000371176": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/APL42_L_P_8711000371176_1.png",
@@ -853,6 +945,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EKJ44_L_P_5906485301012_1.png"
   },
   {
+    "code": "7622300489434",
+    "sku": "7622300489434",
+    "name": "אוראו מצופה שוקולד חלב",
+    "manufacturer": "אוראו",
+    "weight": "246 גרם",
+    "price": 18.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GYT52_L_P_7622300489434_1.png"
+  },
+  {
+    "code": "7622300489427",
+    "sku": "7622300489427",
+    "name": "אוראו מצופה שוקולד לבן",
+    "manufacturer": "אוראו",
+    "weight": "246 גרם",
+    "price": 18.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GYM54_L_P_7622300489427_1.png"
+  },
+  {
     "code": "7290004122683",
     "sku": "4122683",
     "name": "אצבעות גבינה צהובה",
@@ -860,6 +970,42 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "172 גרם",
     "price": 19.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png"
+  },
+  {
+    "code": "7290119373048",
+    "sku": "7290119373048",
+    "name": "אצבעות שוקולד חלב מעולה במילוי וופל וקרם קרמל מלוח",
+    "manufacturer": "פסק זמן",
+    "weight": "108 גרם",
+    "price": 13.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WYR54_L_P_7290119373048_1.png"
+  },
+  {
+    "code": "7290119373024",
+    "sku": "7290119373024",
+    "name": "אצבעות שוקולד חלב מעולה במילוי ופל וקרם אגוזי לוז",
+    "manufacturer": "פסק זמן",
+    "weight": "100 גרם",
+    "price": 13.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WXT48_L_P_7290119373024_1.png"
+  },
+  {
+    "code": "7290119373017",
+    "sku": "7290119373017",
+    "name": "אצבעות שוקולד חלב מעולה במילוי ופל וקרם חלב",
+    "manufacturer": "פסק זמן",
+    "weight": "108 גרם",
+    "price": 13.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WXM50_L_P_7290119373017_1.png"
+  },
+  {
+    "code": "7290119370351",
+    "sku": "7290119370351",
+    "name": "אצבעות שוקולד לבן וחלב מעולה במילוי וופל וקרם אגוזי לוז",
+    "manufacturer": "פסק זמן",
+    "weight": "108 גרם",
+    "price": 13.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SYY48_L_P_7290119370351_1.png"
   },
   {
     "code": "7290000965253",
@@ -1024,6 +1170,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SUP20_L_P_66134_1.png"
   },
   {
+    "code": "5410126406061",
+    "sku": "5410126406061",
+    "name": "ביסקוויט בטעם קרמל לוטוס",
+    "manufacturer": "לוטוס",
+    "weight": "500 גרם",
+    "price": 24.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EBM36_L_P_5410126406061_1.png"
+  },
+  {
     "code": "7290001201602",
     "sku": "1201602",
     "name": "ביצים ארוזות L",
@@ -1141,6 +1296,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RWX26_L_P_47942_1.png"
   },
   {
+    "code": "7290112342102",
+    "sku": "7290112342102",
+    "name": "גבינה במרקם שמנת בצל מקורמל 5%",
+    "manufacturer": "סימפוניה",
+    "weight": "200 גרם",
+    "price": 10.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WDR34_L_P_7290112342102_1.png"
+  },
+  {
     "code": "7290004129545",
     "sku": "4129545",
     "name": "גבינה לבנה 3%",
@@ -1256,6 +1420,33 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "250 גרם",
     "price": 6.3,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGN24_L_P_48192_1.png"
+  },
+  {
+    "code": "7290000048413",
+    "sku": "48413",
+    "name": "גבינה מלוחה חמד 16% שומן",
+    "manufacturer": "פיראוס",
+    "weight": "250 גרם",
+    "price": 22.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SPA20_L_P_48413_1.png"
+  },
+  {
+    "code": "7290005839108",
+    "sku": "5839108",
+    "name": "גבינה סימפוניה במרקם שמנת 5% זיתים",
+    "manufacturer": "סימפוניה",
+    "weight": "200 גרם",
+    "price": 10.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ESB34_L_P_5839108_1.png"
+  },
+  {
+    "code": "7290004584351",
+    "sku": "4584351",
+    "name": "גבינה סימפוניה במרקם שמנת 5% שומן",
+    "manufacturer": "סימפוניה",
+    "weight": "200 גרם",
+    "price": 10.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UOE30_L_P_4584351_1.png"
   },
   {
     "code": "7290005079290",
@@ -1411,6 +1602,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XFY48_L_P_7290102394821_1.png"
   },
   {
+    "code": "7290004122676",
+    "sku": "4122676",
+    "name": "גבינת חמד לייט 5% שומן",
+    "manufacturer": "פיראוס",
+    "weight": "250 גרם",
+    "price": 22.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPL28_L_P_4122676_1.png"
+  },
+  {
     "code": "7290000047546",
     "sku": "47546",
     "name": "גבינת כנען 5% שומן",
@@ -1427,6 +1627,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "250 גרם",
     "price": 16.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XYU40_L_P_5992735_1.png"
+  },
+  {
+    "code": "7290004129156",
+    "sku": "4129156",
+    "name": "גבינת נפוליאון שום שמיר 25%",
+    "manufacturer": "נפוליאון",
+    "weight": "225 גרם",
+    "price": 15.8,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XER28_L_P_4129156_1.png"
   },
   {
     "code": "7290000055350",
@@ -1481,6 +1690,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "400 גרם",
     "price": 26.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FLV22_L_P_57118_1.png"
+  },
+  {
+    "code": "7290004129101",
+    "sku": "4129101",
+    "name": "גבינת שמנת בטעם טבעי 25% שומן",
+    "manufacturer": "נפוליאון",
+    "weight": "225 גרם",
+    "price": 15.8,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCO18_L_P_4129101_1.png"
   },
   {
     "code": "4607001774556",
@@ -1717,6 +1935,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XSJ46_L_P_7290106525504_1.png"
   },
   {
+    "code": "72991008",
+    "sku": "72991008",
+    "name": "חטיף שוקולד פסק זמן קלאסי",
+    "manufacturer": "פסק זמן",
+    "weight": "45 גרם",
+    "price": 5.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VVL36_L_P_72991008_1.png"
+  },
+  {
     "code": "7296073450740",
     "sku": "7296073450740",
     "name": "חטיפי פריכיות בטעם טבעי",
@@ -1933,6 +2160,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YNN64_L_P_6946692401494_1.png"
   },
   {
+    "code": "7290119383085",
+    "sku": "7290119383085",
+    "name": "חצי-חצי פסק זמן וכיף כף",
+    "manufacturer": "עלית",
+    "weight": "346 גרם",
+    "price": 31.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LUS56_L_P_7290119383085_1.png"
+  },
+  {
     "code": "7290000000114",
     "sku": "114",
     "name": "חציל",
@@ -2041,6 +2277,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png"
   },
   {
+    "code": "7290110326210",
+    "sku": "7290110326210",
+    "name": "יוגורט און טופ פצפוצים",
+    "manufacturer": "יופלה",
+    "weight": "157 גרם",
+    "price": 6.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EBJ34_L_P_7290110326210_1.png"
+  },
+  {
     "code": "7290002824466",
     "sku": "2824466",
     "name": "יוגורט ביו 0% שומן",
@@ -2057,6 +2302,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "200 גרם",
     "price": 3.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FMJ18_L_P_57132_1.png"
+  },
+  {
+    "code": "7290014758117",
+    "sku": "7290014758117",
+    "name": "יוגורט ביו 1.5% שומן",
+    "manufacturer": "תנובה",
+    "weight": "150 גרם",
+    "price": 15.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TDM52_L_P_7290014758117_1.png"
   },
   {
     "code": "7290004584528",
@@ -2093,6 +2347,60 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "200 גרם",
     "price": 4.6,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZL22_L_P_408316_1.png"
+  },
+  {
+    "code": "7290116936512",
+    "sku": "7290116936512",
+    "name": "יוגורט ביו טבעי 1.5%",
+    "manufacturer": "תנובה",
+    "weight": "500 גרם",
+    "price": 7.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GPT52_L_P_7290116936512_1.png"
+  },
+  {
+    "code": "7290116936529",
+    "sku": "7290116936529",
+    "name": "יוגורט ביו טבעי 3% שומן",
+    "manufacturer": "תנובה",
+    "weight": "500 גרם",
+    "price": 7.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GQK60_L_P_7290116936529_1.png"
+  },
+  {
+    "code": "7290116936932",
+    "sku": "7290116936932",
+    "name": "יוגורט ביו סיבים תזונתיים 3% שומן",
+    "manufacturer": "תנובה",
+    "weight": "200 גרם",
+    "price": 5.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HFX58_L_P_7290116936932_1.png"
+  },
+  {
+    "code": "7290000043944",
+    "sku": "43944",
+    "name": "יוגורט בכד 4% שומן",
+    "manufacturer": "תנובה",
+    "weight": "1.5 ליטר",
+    "price": 21.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LZD24_L_P_43944_1.png"
+  },
+  {
+    "code": "7290000045771",
+    "sku": "45771",
+    "name": "יוגורט בכד 4% שומן",
+    "manufacturer": "תנובה",
+    "weight": "3 ליטר",
+    "price": 35.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ORK24_L_P_45771_1.png"
+  },
+  {
+    "code": "7290004119133",
+    "sku": "4119133",
+    "name": "יוגורט בכד 6.5% שומן",
+    "manufacturer": "תנובה",
+    "weight": "1.5 ליטר",
+    "price": 20.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJE22_L_P_4119133_1.png"
   },
   {
     "code": "7290114313360",
@@ -2158,6 +2466,33 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AOJ58_L_P_7290017065588_1.png"
   },
   {
+    "code": "7290110325510",
+    "sku": "7290110325510",
+    "name": "יוגורט יופלה טיוב בטעם וניל",
+    "manufacturer": "יופלה",
+    "weight": "58 גרם",
+    "price": 15.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DAL36_L_P_7290110325510_1.png"
+  },
+  {
+    "code": "7290110324551",
+    "sku": "7290110324551",
+    "name": "יוגורט יופלה טיוב תות",
+    "manufacturer": "יופלה",
+    "weight": "58 גרם",
+    "price": 15.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BPO40_L_P_7290110324551_1.png"
+  },
+  {
+    "code": "7290110322946",
+    "sku": "7290110322946",
+    "name": "יוגורט יופלה טיוב תות בננה",
+    "manufacturer": "יופלה",
+    "weight": "58 גרם",
+    "price": 15.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZFV46_L_P_7290110322946_1.png"
+  },
+  {
     "code": "7290005416491",
     "sku": "5416491",
     "name": "יוגורט מחלב עיזים",
@@ -2165,6 +2500,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "750 מ\"ל",
     "price": 20.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DNO30_L_P_5416491_1.png"
+  },
+  {
+    "code": "7290110328221",
+    "sku": "7290110328221",
+    "name": "יוגורט נטול לקטוז 3% שומן",
+    "manufacturer": "תנובה",
+    "weight": "200 גרם",
+    "price": 5.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HAS38_L_P_7290110328221_1.png"
   },
   {
     "code": "7290005416415",
@@ -2383,6 +2727,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XMN48_L_P_7290014761056_1.png"
   },
   {
+    "code": "7290110328764",
+    "sku": "7290110328764",
+    "name": "יופלה GO יוגורט סמיך תות",
+    "manufacturer": "יופלה גו",
+    "weight": "200 גרם",
+    "price": 6.7,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HVP50_L_P_7290110328764_1.png"
+  },
+  {
+    "code": "7290000055343",
+    "sku": "55343",
+    "name": "יופלה משקה יוגורט בטעם טרופי",
+    "manufacturer": "יופלה",
+    "weight": "250 גרם",
+    "price": 6.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVO20_L_P_55343_1.png"
+  },
+  {
     "code": "7290000554624",
     "sku": "554624",
     "name": "ירח מתוק מעדן חלב ואורז 3%",
@@ -2408,6 +2770,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "",
     "price": 0.0,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GPX56_L_P_7296073671404_1.png"
+  },
+  {
+    "code": "5702018062760",
+    "sku": "5702018062760",
+    "name": "לגו גינת קוטג‘ סתווית 11372",
+    "manufacturer": "",
+    "weight": "",
+    "price": 377.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VQF44_L_P_5702018062760_1.png"
   },
   {
     "code": "7290004685195",
@@ -2581,6 +2952,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QOC54_L_P_7290017304885_1.png"
   },
   {
+    "code": "7290111566127",
+    "sku": "7290111566127",
+    "name": "מאגדת אוראו",
+    "manufacturer": "אוראו",
+    "weight": "198 גרם",
+    "price": 24.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGM48_L_P_7290111566127_1.png"
+  },
+  {
+    "code": "7290106651265",
+    "sku": "7290106651265",
+    "name": "מאגדת פסק זמן קלאסי מגדים",
+    "manufacturer": "פסק זמן",
+    "weight": "45 גרם",
+    "price": 19.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BTI50_L_P_7290106651265_1.png"
+  },
+  {
     "code": "7290000051307",
     "sku": "51307",
     "name": "מארז הפסקת אוכל עוגי",
@@ -2597,6 +2986,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "30 גרם, 150 מ\"ל",
     "price": 11.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IEX36_L_P_4136598_1.png"
+  },
+  {
+    "code": "7290010116355",
+    "sku": "7290010116355",
+    "name": "מארז חטיפי מיני פסק זמן קלאסי",
+    "manufacturer": "פסק זמן",
+    "weight": "400 גרם",
+    "price": 31.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QQE40_L_P_7290010116355_1.png"
   },
   {
     "code": "7290009952339",
@@ -2707,6 +3105,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/MIP36_L_P_993294_1.png"
   },
   {
+    "code": "7290106654099",
+    "sku": "7290106654099",
+    "name": "מארז עוגה מילקי קייק 8 יחידות",
+    "manufacturer": "מילקי",
+    "weight": "34 גרם",
+    "price": 21.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FYI58_L_P_7290106654099_1.png"
+  },
+  {
     "code": "7290000136776",
     "sku": "136776",
     "name": "מארז פפסי זירו",
@@ -2795,6 +3202,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "1.5 ליטר",
     "price": 13.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HGK42_L_P_7290019056201_1.png"
+  },
+  {
+    "code": "7290003029792",
+    "sku": "3029792",
+    "name": "מארז שוקו בשקית",
+    "manufacturer": "יטבתה",
+    "weight": "225 מ\"ל",
+    "price": 22.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IXL32_L_P_3029792_1.png"
   },
   {
     "code": "7290000178103",
@@ -3085,6 +3501,42 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OSJ52_L_P_7290116537740_1.png"
   },
   {
+    "code": "7290119386239",
+    "sku": "7290119386239",
+    "name": "מילקי בטעם קרם ברולה",
+    "manufacturer": "מילקי",
+    "weight": "135 גרם",
+    "price": 4.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QMA60_L_P_7290119386239_1.png"
+  },
+  {
+    "code": "7290119386949",
+    "sku": "7290119386949",
+    "name": "מילקי טופ פצפוצים",
+    "manufacturer": "מילקי",
+    "weight": "143 גרם",
+    "price": 5.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RNI68_L_P_7290119386949_1.png"
+  },
+  {
+    "code": "7290106663121",
+    "sku": "7290106663121",
+    "name": "מילקי קייק",
+    "manufacturer": "מילקי",
+    "weight": "34 גרם",
+    "price": 3.6,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/THI44_L_P_7290106663121_1.png"
+  },
+  {
+    "code": "7290107957991",
+    "sku": "7290107957991",
+    "name": "מילקי קייק מיניס קרם חלב",
+    "manufacturer": "מילקי",
+    "weight": "144 גרם",
+    "price": 15.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KUA66_L_P_7290107957991_1.png"
+  },
+  {
     "code": "7290119386079",
     "sku": "7290119386079",
     "name": "מילקי שכבות בטעם טרמיסו",
@@ -3092,6 +3544,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "170 גרם",
     "price": 4.2,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFW62_L_P_7290119386079_1.png"
+  },
+  {
+    "code": "7290110559038",
+    "sku": "7290110559038",
+    "name": "מילקשייק שוקו עם סירופ",
+    "manufacturer": "יטבתה",
+    "weight": "300 מ\"ל",
+    "price": 7.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KMH50_L_P_7290110559038_1.png"
   },
   {
     "code": "7290000136844",
@@ -3364,6 +3825,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZOW48_L_P_7290102396405_1.png"
   },
   {
+    "code": "7290102396399",
+    "sku": "7290102396399",
+    "name": "מעדן מוו בטעם שוקולד",
+    "manufacturer": "טרה",
+    "weight": "100 גרם",
+    "price": 17.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZOQ60_L_P_7290102396399_1.png"
+  },
+  {
+    "code": "72940952",
+    "sku": "72940952",
+    "name": "מעדן מילקי אקסטרה קצפת",
+    "manufacturer": "מילקי",
+    "weight": "170 מ\"ל",
+    "price": 4.0,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZUF38_L_P_72940952_1.png"
+  },
+  {
     "code": "7290112344724",
     "sku": "7290112344724",
     "name": "מעדן מילקי בטעם בלונדי",
@@ -3371,6 +3850,42 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "170 מ\"ל",
     "price": 4.0,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AAN46_L_P_7290112344724_1.png"
+  },
+  {
+    "code": "72940754",
+    "sku": "72940754",
+    "name": "מעדן מילקי בטעם וניל",
+    "manufacturer": "מילקי",
+    "weight": "170 מ\"ל",
+    "price": 3.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZMP38_L_P_72940754_1.png"
+  },
+  {
+    "code": "7290110560836",
+    "sku": "7290110560836",
+    "name": "מעדן מילקי בטעם פסק זמן",
+    "manufacturer": "מילקי",
+    "weight": "170 מ\"ל",
+    "price": 3.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NDL48_L_P_7290110560836_1.png"
+  },
+  {
+    "code": "72940761",
+    "sku": "72940761",
+    "name": "מעדן מילקי בטעם שוקולד",
+    "manufacturer": "מילקי",
+    "weight": "135 גרם",
+    "price": 3.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZMW36_L_P_72940761_1.png"
+  },
+  {
+    "code": "7290105368331",
+    "sku": "7290105368331",
+    "name": "מעדן מילקי בטעם תות",
+    "manufacturer": "מילקי",
+    "weight": "170 מ\"ל",
+    "price": 3.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BXS48_L_P_7290105368331_1.png"
   },
   {
     "code": "7290110573751",
@@ -3389,6 +3904,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "141 גרם",
     "price": 5.2,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QKZ46_L_P_7290112355812_1.png"
+  },
+  {
+    "code": "7290005839313",
+    "sku": "5839313",
+    "name": "מעדן מילקי טופ שוקולד עם תוסף מגולגלת",
+    "manufacturer": "מילקי",
+    "weight": "141 גרם",
+    "price": 5.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZY32_L_P_5839313_1.png"
   },
   {
     "code": "7290110557423",
@@ -3490,6 +4014,51 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CBZ46_L_P_7290114314626_1.png"
   },
   {
+    "code": "7290112343420",
+    "sku": "7290112343420",
+    "name": "משקה חלבון פרו א.בוקר בננה ושיבולת שועל",
+    "manufacturer": "יטבתה",
+    "weight": "350 מ\"ל",
+    "price": 8.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YCJ38_L_P_7290112343420_1.png"
+  },
+  {
+    "code": "7290110568276",
+    "sku": "7290110568276",
+    "name": "משקה חלבון פרו בטעם וניל",
+    "manufacturer": "יטבתה",
+    "weight": "350 מ\"ל",
+    "price": 7.7,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YDP54_L_P_7290110568276_1.png"
+  },
+  {
+    "code": "7290107954976",
+    "sku": "7290107954976",
+    "name": "משקה חלבון פרו בטעם קפה",
+    "manufacturer": "יטבתה",
+    "weight": "350 מ\"ל",
+    "price": 7.7,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GIB66_L_P_7290107954976_1.png"
+  },
+  {
+    "code": "7290110577261",
+    "sku": "7290110577261",
+    "name": "משקה חלבון פרו בטעם שוקולד אגוזים לת\"ס",
+    "manufacturer": "יטבתה",
+    "weight": "350 מ\"ל",
+    "price": 7.7,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LLE48_L_P_7290110577261_1.png"
+  },
+  {
+    "code": "7290110577254",
+    "sku": "7290110577254",
+    "name": "משקה חלבון פרו קפה ללא תוספת סוכר",
+    "manufacturer": "יטבתה",
+    "weight": "350 מ\"ל",
+    "price": 7.7,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LKX50_L_P_7290110577254_1.png"
+  },
+  {
     "code": "7290114313278",
     "sku": "7290114313278",
     "name": "משקה חלבון קפה פרוטאין",
@@ -3497,6 +4066,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "350 מ\"ל",
     "price": 8.5,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ACD48_L_P_7290114313278_1.png"
+  },
+  {
+    "code": "7290000055329",
+    "sku": "55329",
+    "name": "משקה יוגורט יופלה תות מלון",
+    "manufacturer": "יופלה",
+    "weight": "250 גרם",
+    "price": 6.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVA24_L_P_55329_1.png"
   },
   {
     "code": "7290004125578",
@@ -3641,6 +4219,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "1 ליטר",
     "price": 14.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DHZ38_L_P_8263658_1.png"
+  },
+  {
+    "code": "7290003029433",
+    "sku": "3029433",
+    "name": "משקה שוקו עם פקק",
+    "manufacturer": "יטבתה",
+    "weight": "250 מ\"ל",
+    "price": 5.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJQ24_L_P_3029433_1.png"
   },
   {
     "code": "7290110325619",
@@ -4138,6 +4725,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WFQ68_L_P_7290017888729_1.png"
   },
   {
+    "code": "7290110573058",
+    "sku": "7290110573058",
+    "name": "סימפוניה 5% עירית",
+    "manufacturer": "סימפוניה",
+    "weight": "200 גרם",
+    "price": 10.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FFN48_L_P_7290110573058_1.png"
+  },
+  {
     "code": "7290003009596",
     "sku": "3009596",
     "name": "סירופ אשכולית דיאט פריגת",
@@ -4372,6 +4968,33 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVA54_L_P_7296073440345_1.png"
   },
   {
+    "code": "7622210137234",
+    "sku": "7622210137234",
+    "name": "עוגיות אוראו דאבל קרם וניל",
+    "manufacturer": "אוראו",
+    "weight": "170 גרם",
+    "price": 11.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PWD40_L_P_7622210137234_1.png"
+  },
+  {
+    "code": "7290112332691",
+    "sku": "7290112332691",
+    "name": "עוגיות במילוי קרם פסק זמן",
+    "manufacturer": "פינוקיות",
+    "weight": "200 גרם",
+    "price": 14.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IFS46_L_P_7290112332691_1.png"
+  },
+  {
+    "code": "7622201401900",
+    "sku": "7622201401900",
+    "name": "עוגיות מילקה סנסיישן אוראו",
+    "manufacturer": "מילקה",
+    "weight": "156 גרם",
+    "price": 16.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PTT34_L_P_7622201401900_1.png"
+  },
+  {
     "code": "7290119040674",
     "sku": "7290119040674",
     "name": "עוגיות צ'יפ שוקולד",
@@ -4381,6 +5004,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZHB50_L_P_7290119040674_1.png"
   },
   {
+    "code": "7622010001858",
+    "sku": "7622010001858",
+    "name": "עוגיות קרם וניל",
+    "manufacturer": "אוראו",
+    "weight": "176 גרם",
+    "price": 11.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TPR40_L_P_7622010001858_1.png"
+  },
+  {
     "code": "7290119043095",
     "sku": "7290119043095",
     "name": "עוגיות שיבולת שועל",
@@ -4388,6 +5020,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "500 גרם",
     "price": 15.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CWE50_L_P_7290119043095_1.png"
+  },
+  {
+    "code": "7290119039937",
+    "sku": "7290119039937",
+    "name": "עוגת פס נפוליאון",
+    "manufacturer": "תופינים",
+    "weight": "400 גרם",
+    "price": 45.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YES60_L_P_7290119039937_1.png"
   },
   {
     "code": "7296073453635",
@@ -4507,6 +5148,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EIX44_L_P_7290110115494_1.png"
   },
   {
+    "code": "8606018615827",
+    "sku": "8606018615827",
+    "name": "פיינט אוראו",
+    "manufacturer": "אוראו",
+    "weight": "300 גרם",
+    "price": 14.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NYI58_L_P_8606018615827_1.png"
+  },
+  {
     "code": "8006540429327",
     "sku": "8006540429327",
     "name": "פיירי לימון מקס",
@@ -4541,6 +5191,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "1 ליטר",
     "price": 14.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IZC28_L_P_692227_1.png"
+  },
+  {
+    "code": "7290001361085",
+    "sku": "1361085",
+    "name": "פס נפוליאון",
+    "manufacturer": "נטלי",
+    "weight": "600 גרם",
+    "price": 56.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KKK24_L_P_1361085_1.png"
   },
   {
     "code": "7290006742292",
@@ -4991,6 +5650,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "250 גרם",
     "price": 6.1,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UMK28_L_P_4127329_1.png"
+  },
+  {
+    "code": "7290011194246",
+    "sku": "7290011194246",
+    "name": "קוטג' 5% שומן",
+    "manufacturer": "שטראוס",
+    "weight": "250 גרם",
+    "price": 6.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZDN46_L_P_7290011194246_1.png"
+  },
+  {
+    "code": "7290002868996",
+    "sku": "2868996",
+    "name": "קוטג' 5% שומן",
+    "manufacturer": "טרה",
+    "weight": "250 גרם",
+    "price": 6.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FAZ48_L_P_2868996_1.png"
   },
   {
     "code": "7290004127336",
@@ -5533,6 +6210,15 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SHN52_L_P_7296073134442_1.png"
   },
   {
+    "code": "7290000043890",
+    "sku": "43890",
+    "name": "רויון 1.5% שומן בקרטון",
+    "manufacturer": "תנובה",
+    "weight": "1 ליטר",
+    "price": 13.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LXB24_L_P_43890_1.png"
+  },
+  {
     "code": "7290014095861",
     "sku": "7290014095861",
     "name": "שבולת שועל דקה",
@@ -5605,6 +6291,51 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QWD54_L_P_7290017023878_1.png"
   },
   {
+    "code": "7290003029181",
+    "sku": "3029181",
+    "name": "שוקו בבקבוק",
+    "manufacturer": "יטבתה",
+    "weight": "1 ליטר",
+    "price": 12.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HZY24_L_P_3029181_1.png"
+  },
+  {
+    "code": "7290000042855",
+    "sku": "42855",
+    "name": "שוקו בשקית",
+    "manufacturer": "יטבתה",
+    "weight": "225 מ\"ל",
+    "price": 3.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/KJG24_L_P_42855_1.png"
+  },
+  {
+    "code": "7290102398560",
+    "sku": "7290102398560",
+    "name": "שוקו ללא תוספת סוכר",
+    "manufacturer": "טרה",
+    "weight": "1 ליטר",
+    "price": 14.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTT52_L_P_7290102398560_1.png"
+  },
+  {
+    "code": "7290102398577",
+    "sku": "7290102398577",
+    "name": "שוקו מועשר טרה בקבוק",
+    "manufacturer": "טרה",
+    "weight": "250 מ\"ל",
+    "price": 6.5,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CUK60_L_P_7290102398577_1.png"
+  },
+  {
+    "code": "7290114313568",
+    "sku": "7290114313568",
+    "name": "שוקו נטול לקטוז ללת\"ס",
+    "manufacturer": "טרה",
+    "weight": "350 מ\"ל",
+    "price": 8.2,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ANH50_L_P_7290114313568_1.png"
+  },
+  {
     "code": "7290003903955",
     "sku": "3903955",
     "name": "שוקולד חלב מעולה במילוי קרם חלב",
@@ -5657,6 +6388,24 @@ SEED_PRODUCTS: list[dict[str, Any]] = [
     "weight": "100 גרם",
     "price": 8.9,
     "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/LBD60_L_P_7290119382576_1.png"
+  },
+  {
+    "code": "7622201120931",
+    "sku": "7622201120931",
+    "name": "שוקולד מילקה אוראו לבן",
+    "manufacturer": "מילקה",
+    "weight": "100 גרם",
+    "price": 9.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG36_L_P_7622201120931_1.png"
+  },
+  {
+    "code": "7622210826053",
+    "sku": "7622210826053",
+    "name": "שוקולד מילקה אוראו סנדוויץ'",
+    "manufacturer": "מילקה",
+    "weight": "92 גרם",
+    "price": 9.9,
+    "image_url": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UVE44_L_P_7622210826053_1.png"
   },
   {
     "code": "7290000170077",

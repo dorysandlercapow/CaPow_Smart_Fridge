@@ -151,6 +151,28 @@ def shufersal_sku_candidates(code: str) -> list[str]:
     return out
 
 
+PRODUCT_LINE_FALLBACKS: list[tuple[list[str], str]] = [
+    (["מילקי"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OUB48_L_P_7290104726712_1.png"),
+    (["דני"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZSO46_L_P_72993637_1.png"),
+    (["דנונה", "פרו"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTY60_L_P_7290119374953_1.png"),
+    (["דנונה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EZL22_L_P_408316_1.png"),
+    (["מולר"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AFH40_L_P_7290114313360_1.png"),
+    (["יופלה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IJX44_L_P_7290110329136_1.png"),
+    (["אקטימל"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/IPH56_L_P_7290119380916_1.png"),
+    (["קוטג"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YVA46_L_P_7290116931241_1.png"),
+    (["גבינה", "לבנה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGG26_L_P_48185_1.png"),
+    (["גבינה", "צהובה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png"),
+    (["עמק"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png"),
+    (["אלפרו"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFA60_L_P_5411188127697_1.png"),
+    (["קוקה", "קולה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png"),
+    (["נביעות"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png"),
+    (["מי", "עדן"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png"),
+    (["פסטרמה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png"),
+    (["חומוס"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ITA64_L_P_7296073725565_1.png"),
+    (["במבה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png"),
+]
+
+
 def _norm_simple(text: str) -> str:
     if not text:
         return ""
@@ -158,7 +180,11 @@ def _norm_simple(text: str) -> str:
     for abbr, full in XML_ABBREV_MAP:
         t = t.replace(abbr, full)
     t = t.replace('"', "").replace("״", "").replace("'", "").replace("׳", "")
-    t = re.sub(r"\b\d+(?:\.\d+)?\s*(?:גרם|גר|מל|ליטר|קג)\b", " ", t)
+    # Separate Hebrew letters glued to numbers in POS XML (e.g. "שוקולד135ג" -> "שוקולד 135 ג")
+    t = re.sub(r"([\u0590-\u05ffa-z])(\d)", r"\1 \2", t)
+    t = re.sub(r"(\d)([\u0590-\u05ffa-z])", r"\1 \2", t)
+    # Strip POS weight/volume tokens (but keep fat percentages like 3%, 5%)
+    t = re.sub(r"\b\d+(?:\.\d+)?\s*(?:גרם|גר|ג|מל|מ|ליטר|ל|קג|יח)\b", " ", t)
     t = re.sub(r"[^\u0590-\u05ffa-z0-9% ]+", " ", t)
     return re.sub(r"\s+", " ", t).strip()
 
@@ -271,7 +297,7 @@ def lookup_exact_code_image(code: str) -> str | None:
 
 
 def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str = "") -> str | None:
-    """Fast local fallback matching product name & brand against the 567 pre-seeded Shufersal products."""
+    """Fast local fallback matching product name & brand against the 640+ pre-seeded Shufersal products."""
     for candidate_name in (staple_alias, name):
         cn = _norm_simple(candidate_name)
         if cn and cn in _NORM_STAPLE_IMAGES:
@@ -281,11 +307,11 @@ def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str
     if not q_name:
         return None
     norm_q = _norm_simple(f"{name} {manufacturer} {staple_alias}")
-    q_parts = [w for w in q_name.split(" ") if len(w) >= 2]
+    q_parts = [w for w in q_name.split(" ") if len(w) >= 2 and w != "בטעם"]
     if not q_parts:
         return None
     head = q_parts[0]
-    q_set = set(norm_q.split(" ")) - {""}
+    q_set = set(norm_q.split(" ")) - {"", "בטעם"}
 
     best_score = 0.0
     best_url: str | None = None
@@ -302,7 +328,16 @@ def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str
             best_score = score
             best_url = url
 
-    return best_url if best_score >= 0.68 else None
+    if best_score >= 0.62 and best_url:
+        return best_url
+
+    # Product-line fallback (e.g. new limited-edition Milky / Danone PRO / Muller flavor)
+    all_words = set(norm_q.split(" "))
+    for req_tokens, line_url in PRODUCT_LINE_FALLBACKS:
+        if all(rt in all_words for rt in req_tokens):
+            return line_url
+
+    return None
 
 
 def get_product_image_fast(

@@ -70,33 +70,115 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# --- עיצוב Ultra-Visual Supermarket UX (RTL + Glassmorphism + הגנה על Material Icons) ---
+# --- עיצוב Ultra-Visual Supermarket UX (100% עברית מימין לשמאל RTL בכל הדפים והחלונות הקופצים!) ---
 st.markdown(
     """<style>
 @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap');
 [data-testid="stHeader"] { background: transparent !important; }
 footer { visibility: hidden !important; }
+
+/* RTL גורף לכל האתר כולל חלונות קופצים (st.dialog / BaseWeb Modal Portal מחוץ ל-stApp) */
+html, body, .stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-baseweb="modal"],
+[data-testid="stDialog"],
+div[role="dialog"],
+[data-baseweb="popover"],
+[data-testid="stToastContainer"] {
+    direction: rtl !important;
+    text-align: right;
+    font-family: 'Heebo', sans-serif;
+}
+
 .stApp {
     background: linear-gradient(180deg, #f4f8ff 0%, #f8fafc 45%, #ffffff 100%);
-    direction: rtl;
-    font-family: 'Heebo', sans-serif;
 }
 .stApp .block-container {
     max-width: 1200px !important;
     padding-top: 1.4rem !important;
     padding-bottom: 3.5rem !important;
-    direction: rtl;
+    direction: rtl !important;
 }
+
+/* פונט Heebo בכל הטקסטים מבלי לפגוע באייקוני Material Symbols */
 .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
-.stApp label, .stApp input, .stApp textarea, .stApp button, .stMarkdown {
+.stApp label, .stApp input, .stApp textarea, .stApp button, .stMarkdown,
+div[role="dialog"] p, div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3,
+div[role="dialog"] label, div[role="dialog"] input, div[role="dialog"] button, div[role="dialog"] span {
     font-family: 'Heebo', sans-serif !important;
 }
 [data-testid="stIconMaterial"], .material-symbols-rounded, span[translate="no"] {
     font-family: 'Material Symbols Rounded' !important;
     direction: ltr !important;
+    text-align: center !important;
 }
-div[data-baseweb="select"], div[data-baseweb="base-input"] input, div[role="dialog"] {
+
+/* כותרת וכפתור X של החלון הקופץ (כותרת בימין, כפתור סגירה X בשמאל!) */
+div[role="dialog"] {
     direction: rtl !important;
+    text-align: right !important;
+}
+div[role="dialog"] button[aria-label="Close"] {
+    left: 16px !important;
+    right: auto !important;
+}
+div[role="dialog"] [data-testid="stModalHeader"],
+div[role="dialog"] > div > div:first-child {
+    direction: rtl !important;
+    text-align: right !important;
+}
+
+/* כיוון עמודות, טאבים וכפתורי סינון (Pills) מימין לשמאל */
+[data-testid="stHorizontalBlock"],
+[data-testid="stVerticalBlock"] {
+    direction: rtl !important;
+}
+[data-baseweb="tab-list"] {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+    gap: 8px;
+}
+[data-testid="stButtonGroup"],
+[data-testid="stButtonGroup"] > div,
+[data-testid="stPills"],
+[role="radiogroup"] {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+    text-align: right !important;
+}
+
+/* יישור תוויות, כותרות, טקסטים, כיתובים והתראות לימין (מונע ':מיון' הפוך!) */
+[data-testid="stMarkdownContainer"],
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h4,
+[data-testid="stMarkdownContainer"] h5,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p,
+[data-testid="stCheckbox"] label,
+[data-testid="stExpander"] summary {
+    direction: rtl !important;
+    text-align: right !important;
+    justify-content: flex-start !important;
+}
+
+/* שדות קלט, חיפוש, Placeholder ותיבות בחירה (Selectbox) מימין לשמאל */
+input, textarea,
+div[data-baseweb="input"],
+div[data-baseweb="base-input"],
+div[data-baseweb="select"],
+div[data-baseweb="select"] > div,
+[role="listbox"], [role="option"] {
+    direction: rtl !important;
+    text-align: right !important;
+}
+input::placeholder, textarea::placeholder {
+    direction: rtl !important;
+    text-align: right !important;
 }
 div[data-baseweb="base-input"] > div, div[data-baseweb="select"] > div {
     border-radius: 12px !important;
@@ -108,6 +190,8 @@ div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > 
     border-color: #2563eb !important;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
 }
+
+/* כפתורים */
 .stButton > button[kind="primary"], .stFormSubmitButton > button {
     background: linear-gradient(135deg, #0052D4 0%, #2563eb 55%, #38bdf8 100%) !important;
     color: #ffffff !important;
@@ -117,6 +201,7 @@ div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > 
     font-weight: 800 !important;
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22) !important;
     transition: all 0.18s ease !important;
+    direction: rtl !important;
 }
 .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover {
     transform: translateY(-1px) !important;
@@ -132,12 +217,15 @@ div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > 
     font-size: 0.86rem !important;
     font-weight: 700 !important;
     transition: all 0.16s ease !important;
+    direction: rtl !important;
 }
 .stButton > button[kind="secondary"]:hover {
     background: #eff6ff !important;
     border-color: #60a5fa !important;
     color: #1d4ed8 !important;
 }
+
+/* באנר עליון ממותג CaPow */
 .capow-hero {
     background: linear-gradient(135deg, #0b192c 0%, #0f2c59 52%, #0052D4 100%);
     border-radius: 22px;
@@ -147,6 +235,8 @@ div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > 
     position: relative;
     overflow: hidden;
     margin-bottom: 16px;
+    direction: rtl !important;
+    text-align: right !important;
 }
 .hero-badge {
     display: inline-flex;
@@ -161,37 +251,32 @@ div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > 
     font-weight: 700;
     margin-bottom: 8px;
 }
-.hero-title {
-    font-size: 2.05rem;
-    font-weight: 900;
-    margin: 0;
-    line-height: 1.2;
-    color: #ffffff;
-}
+.hero-title { font-size: 2.05rem; font-weight: 900; margin: 0; line-height: 1.2; color: #ffffff; text-align: right !important; }
 .hero-accent {
     background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 50%, #a5f3fc 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
-.hero-sub {
-    color: #cbd5e1;
-    font-size: 0.96rem;
-    margin-top: 6px;
-    margin-bottom: 0;
-}
+.hero-sub { color: #cbd5e1; font-size: 0.96rem; margin-top: 6px; margin-bottom: 0; text-align: right !important; }
+
+/* כרטיסי מדדים */
 .kpi-glass {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
     padding: 14px 16px;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    text-align: right;
+    direction: rtl !important;
+    text-align: right !important;
     height: 100%;
 }
-.kpi-top { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
-.kpi-num { font-size: 1.42rem; font-weight: 900; color: #0f172a; line-height: 1.2; }
-.kpi-foot { font-size: 0.74rem; color: #2563eb; font-weight: 600; margin-top: 3px; }
-.cat-shelf-card { text-align: center; padding: 2px 4px 4px 4px; }
+.kpi-top { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: 4px; text-align: right !important; }
+.kpi-num { font-size: 1.42rem; font-weight: 900; color: #0f172a; line-height: 1.2; text-align: right !important; }
+.kpi-foot { font-size: 0.74rem; color: #2563eb; font-weight: 600; margin-top: 3px; text-align: right !important; }
+
+/* כרטיסי מחלקות ומדפים */
+.cat-shelf-card, .cat-shelf-card * { text-align: center !important; direction: rtl !important; }
+.cat-shelf-card { padding: 2px 4px 4px 4px; }
 .cat-img-wrap {
     height: 116px;
     display: flex;
@@ -225,6 +310,8 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .cat-img-wrap img { transf
     font-weight: 700;
     margin-bottom: 6px;
 }
+
+/* כרטיסי מוצר — 100% יישור לימין */
 .prod-stage {
     height: 134px;
     display: flex;
@@ -268,6 +355,11 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transfor
     box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
     z-index: 2;
 }
+.prod-brand-row {
+    direction: rtl !important;
+    text-align: right !important;
+    margin-bottom: 4px;
+}
 .prod-brand-pill {
     display: inline-block;
     background: #f1f5f9;
@@ -276,9 +368,10 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transfor
     font-weight: 700;
     padding: 1px 8px;
     border-radius: 6px;
-    margin-bottom: 4px;
 }
 .prod-title {
+    direction: rtl !important;
+    text-align: right !important;
     font-size: 0.95rem;
     font-weight: 800;
     color: #0f172a;
@@ -292,6 +385,8 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transfor
 }
 .prod-meta-row {
     display: flex;
+    flex-direction: row;
+    direction: rtl !important;
     align-items: baseline;
     justify-content: space-between;
     margin-top: 4px;
@@ -300,6 +395,8 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transfor
 .prod-price { font-size: 1.12rem; font-weight: 900; color: #0052D4; }
 .prod-weight { font-size: 0.75rem; color: #64748b; font-weight: 500; }
 .prod-promo-desc {
+    direction: rtl !important;
+    text-align: right !important;
     background: #fffbeb;
     border: 1px solid #fde68a;
     color: #92400e;
@@ -312,7 +409,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transfor
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.cart-row-flex { display: flex; align-items: center; gap: 14px; direction: rtl; }
+.cart-row-flex { display: flex; align-items: center; gap: 14px; direction: rtl !important; text-align: right !important; }
 .cart-thumb {
     width: 62px;
     height: 62px;
@@ -332,12 +429,13 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     background: #ffffff !important;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
     transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+    direction: rtl !important;
 }
 div[data-testid="stVerticalBlockBorderWrapper"]:hover {
     border-color: #bfdbfe !important;
     box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08) !important;
 }
-div[data-testid="stAlert"] { direction: rtl; border-radius: 14px !important; }
+div[data-testid="stAlert"] { direction: rtl !important; text-align: right !important; border-radius: 14px !important; }
 </style>""",
     unsafe_allow_html=True,
 )
@@ -366,6 +464,8 @@ JSONBIN_API_KEY = get_secret_safe(st, "JSONBIN_API_KEY", "")
 JSONBIN_BIN_ID = get_secret_safe(st, "JSONBIN_BIN_ID", "")
 ADMIN_PASSWORD = get_secret_safe(st, "ADMIN_PASSWORD", "capow2026")
 BUYER_PASSWORD = get_secret_safe(st, "BUYER_PASSWORD", "1234")
+
+INDEX_SCHEMA_VERSION = "v3.3_rtl_clean"
 
 
 # --- טעינה חכמה וסינכרון יומי ב-06:00 של מלאי שופרסל רחוב האנרגיה 77 (סניף 90) ---
@@ -396,7 +496,7 @@ def ensure_shufersal_daily_6am() -> tuple[dict[str, Any] | None, list[dict[str, 
         except Exception as exc:
             log_event("WARN", f"סנכרון שופרסל אוטומטי נכשל (ממשיך עם מטמון קיים): {exc}")
 
-    buster = (cached or {}).get("synced_at_ist", "seed_preview")
+    buster = f"{INDEX_SCHEMA_VERSION}_{(cached or {}).get('synced_at_ist', 'seed_preview')}"
     return get_indexed_shufersal_state(buster)
 
 
@@ -620,14 +720,16 @@ def render_visual_product_grid(
                 st.markdown(
                     compact_html(
                         f"""
-                        <div class="prod-stage">{promo_top_html}{incart_top_html}{visual_inner}</div>
-                        <div><span class="prod-brand-pill">{safe_brand}</span></div>
-                        <div class="prod-title" title="{safe_name}">{safe_name}</div>
-                        <div class="prod-meta-row">
-                            <span class="prod-price">{price_str}</span>
-                            <span class="prod-weight">{safe_qty}</span>
+                        <div dir="rtl" style="direction:rtl;text-align:right;">
+                            <div class="prod-stage">{promo_top_html}{incart_top_html}{visual_inner}</div>
+                            <div class="prod-brand-row"><span class="prod-brand-pill">{safe_brand}</span></div>
+                            <div class="prod-title" title="{safe_name}">{safe_name}</div>
+                            <div class="prod-meta-row">
+                                <span class="prod-price">{price_str}</span>
+                                <span class="prod-weight">{safe_qty}</span>
+                            </div>
+                            {promo_line_html}
                         </div>
-                        {promo_line_html}
                         """
                     ),
                     unsafe_allow_html=True,
@@ -667,6 +769,21 @@ def render_family_shelf_explorer(
     base_scan = browse_family_inventory(family_id=family_id, indexed_catalog=shufersal_index)
 
     if inside_dialog:
+        st.markdown(
+            compact_html(
+                """
+                <style>
+                div[role="dialog"], [data-testid="stDialog"], [data-baseweb="modal"] { direction: rtl !important; text-align: right !important; }
+                div[role="dialog"] button[aria-label="Close"] { left: 16px !important; right: auto !important; }
+                div[role="dialog"] [data-testid="stHorizontalBlock"] { direction: rtl !important; }
+                div[role="dialog"] [data-testid="stButtonGroup"], div[role="dialog"] [data-testid="stButtonGroup"] > div { direction: rtl !important; justify-content: flex-start !important; }
+                div[role="dialog"] [data-testid="stWidgetLabel"], div[role="dialog"] [data-testid="stWidgetLabel"] p, div[role="dialog"] [data-testid="stCaptionContainer"] p { direction: rtl !important; text-align: right !important; width: 100%; }
+                div[role="dialog"] input { direction: rtl !important; text-align: right !important; }
+                </style>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
         top_c1, top_c2 = st.columns([3.2, 1.3])
         with top_c1:
             added_now = int(st.session_state.get("dialog_added_count", 0))
@@ -1119,11 +1236,13 @@ with tab_office_quick:
                             st.markdown(
                                 compact_html(
                                     f"""
-                                    <div class="prod-stage">{promo_badge}{incart_badge}{vis_html}</div>
-                                    <div class="prod-title">{p_emj} {html.escape(p_name)}</div>
-                                    <div class="prod-meta-row">
-                                        <span class="prod-price">{price_lbl}</span>
-                                        <span class="prod-weight">האנרגיה 77</span>
+                                    <div dir="rtl" style="direction:rtl;text-align:right;">
+                                        <div class="prod-stage">{promo_badge}{incart_badge}{vis_html}</div>
+                                        <div class="prod-title">{p_emj} {html.escape(p_name)}</div>
+                                        <div class="prod-meta-row">
+                                            <span class="prod-price">{price_lbl}</span>
+                                            <span class="prod-weight">האנרגיה 77</span>
+                                        </div>
                                     </div>
                                     """
                                 ),

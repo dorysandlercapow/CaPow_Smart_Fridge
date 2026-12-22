@@ -109,20 +109,22 @@ SMART_FAMILIES: list[dict[str, Any]] = [
         "accent": "#2563eb",
         "harvest_query": "יוגורט דנונה מולר יופלה",
         "include": [
-            "יוגורט", "מעדן", "מילקי", "דני ", "אקטימל", "אקטיביה",
-            "דנונה", "מולר פרופ", "מולר סימפלי", "יופלה", "גמדים", "פודינג חלבון",
+            "יוגורט", "מעדן חלב", "מעדן שוקולד", "מעדן וניל", "מעדן סויה", "מעדן שיבולת",
+            "מעדן חלבון", "מעדן פרו", "מעדן גו", "מילקי", "מעדן דני", "דני שוקולד", "דני וניל",
+            "קרלו", "באדי", "אקטימל", "אקטיביה", "דנונה", "מולר", "יופלה", "גמדים", "יולו", "פודינג חלבון",
         ],
         "exclude": [
             "תחליב", "רחצה", "סבון", "שמפו", "מרכך", "ג'ונסון", "גונסון", "מגבונים",
             "בייגלה", "חטיף דגנים", "פריכיות", "קרקר", "שוקולד חלב", "גלידה", "שלגון",
-            "רוטב", "מסטיק", "סוכריות", "תינוקות",
+            "רוטב", "מסטיק", "סוכריות", "תינוקות", "מעדן פרי", "קונפיטורה", "ריבה",
+            "יד מרדכי", "סנדלפור", "לחתול", "לחתולים", "לכלב", "לכלבים", "טונה", "דגים", "אווז",
         ],
         "subtypes": [
             ("all", "הכל", []),
             ("pro", "💪 חלבון / PRO", ["פרו", "pro", "חלבון", "20 גרם", "21 גרם", "25 גרם", "גו ", "go "]),
             ("fruit", "🍓 עם פרי / קראנץ'", ["תות", "אפרסק", "פירות", "קראנצ", "קרנצ", "פצפוצ", "פרופ", "שכבות", "פאי", "בננה", "מנגו", "דובדבן"]),
             ("natural", "🥣 טבעי / יווני / ביו", ["ביו ", "טבעי", "יווני", "עיזים", "עזים", "כשה", "כבשים", "ללא תוספת"]),
-            ("dessert", "🍮 מעדנים ושוקולד", ["מעדן", "מילקי", "דני", "שוקולד", "וניל", "קרלו"]),
+            ("dessert", "🍮 מעדנים ושוקולד", ["מעדן", "מילקי", "דני ", "שוקולד", "וניל", "קרלו", "יולו", "באדי"]),
         ],
     },
     {
@@ -182,12 +184,13 @@ SMART_FAMILIES: list[dict[str, Any]] = [
         "harvest_query": "קוטג גבינה לבנה עמק בולגרית",
         "include": [
             "קוטג", "גבינה", "גבינת", "עמק ", "גבינת נעם", "בולגרית", "צפתית",
-            "פטה ", "חלומי", "לאבנה", "לבנה ", "שמנת חמוצה", "שמנת מתוקה", "שמנת לבישול",
-            "שמנת להקצפה", "חמאה", "סקי ", "סימפוניה", "נפוליאון", "קשקבל", "מוצרלה", "פרמזן", "גאודה",
+            "פטה ", "חלומי", "לאבנה", "לבנה 5%", "לבנה 9%", "לבנה עיזים", "לבנה פיראוס", "לבנה גד",
+            "שמנת חמוצה", "שמנת מתוקה", "שמנת לבישול", "שמנת להקצפה", "חמאה",
+            "סקי ", "סימפוניה", "נפוליאון", "קשקבל", "מוצרלה", "פרמזן", "גאודה",
         ],
         "exclude": [
             "עוגת", "עוגיות", "בורקס", "פיצה", "חטיף", "ביסלי", "קרקר", "בייגלה",
-            "רוטב", "פסטה", "רביולי", "ניוקי", "שוקולד", "חמאת בוטנים",
+            "רוטב", "פסטה", "רביולי", "ניוקי", "שוקולד", "חמאת בוטנים", "שעועית",
         ],
         "subtypes": [
             ("all", "הכל", []),
@@ -207,7 +210,7 @@ SMART_FAMILIES: list[dict[str, Any]] = [
         "include": [
             "קוקה קולה", "קוקה-קולה", "קולה זירו", "פחית קולה", "פפסי", "ספרייט",
             "פאנטה", "פיוז טי", "fuze", "נסטי", "פריגת", "שוופס", "סבן אפ", "7up",
-            "משקה אנרגיה", "אקסל", "xl ", "מונסטר", "בלו ", "ג'אמפ", "תפוזינה", "אשכוליות",
+            "משקה אנרגיה", "אקסל", "xl ", "מונסטר", "פחית בלו", "ג'אמפ", "תפוזינה", "אשכוליות",
         ],
         "exclude": [
             "מים מינרל", "מי סודה", "סודה קינלי", "סוכריות", "גומי", "גלידה", "שלגון", "תרכיז",
@@ -436,6 +439,34 @@ AISLE_RULES: list[tuple[str, list[str]]] = [
 ]
 
 
+NON_FOOD_EXCLUSIONS: tuple[str, ...] = (
+    "ויסקי",
+    "וויסקי",
+    "דניאלס",
+    "וודקה",
+    "ליקר",
+    "ערק",
+    "טקילה",
+    "גין ",
+    "בירה ",
+    "יין אדום",
+    "יין לבן",
+    "כביסה",
+    "מרכך ",
+    "אל סבון",
+    "סנו ",
+    "פיירי",
+    "פלמוליב",
+    "אקונומיקה",
+    "נוזל כלים",
+    "סבון כלים",
+    "טואלט",
+    "חיתולים",
+    "לכלבים",
+    "לחתולים",
+)
+
+
 def normalize_hebrew(text: str) -> str:
     if not text:
         return ""
@@ -454,9 +485,25 @@ def normalize_hebrew(text: str) -> str:
     t = t.replace("״", "").replace('"', "").replace("׳", "").replace("'", "")
     t = t.replace("-", " ").replace("_", " ").replace("/", " ")
     t = t.replace("זيرو", "זירו")
+    # Split glued Hebrew/Latin letters and digits in POS XML (e.g. "שוקולד135ג" -> "שוקולד 135 ג")
+    t = re.sub(r"([\u0590-\u05ffa-z])(\d)", r"\1 \2", t)
+    t = re.sub(r"(\d)([\u0590-\u05ffa-z])", r"\1 \2", t)
     t = re.sub(r"[^\u0590-\u05ffa-z0-9%. ]+", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
+
+
+def _kw_matches_padded(raw_kw: str, padded_text: str) -> bool:
+    """
+    Match keyword respecting Hebrew word boundaries so e.g. 'דני ' matches 'מעדן דני'
+    and NEVER matches 'ג'ק דניאלס'!
+    """
+    kw_norm = normalize_hebrew(raw_kw)
+    if not kw_norm:
+        return False
+    if raw_kw.endswith(" ") or (" " not in kw_norm and len(kw_norm) <= 4):
+        return f" {kw_norm} " in padded_text
+    return f" {kw_norm}" in padded_text
 
 
 def tokenize(text: str) -> list[str]:
@@ -472,8 +519,7 @@ def extract_clean_brand(item: dict[str, Any]) -> str:
     full_norm = f" {normalize_hebrew(item.get('name', ''))} {normalize_hebrew(item.get('manufacturer', ''))} "
     for clean_label, patterns in BRAND_PATTERNS:
         for pat in patterns:
-            p_norm = normalize_hebrew(pat)
-            if p_norm and p_norm in full_norm:
+            if _kw_matches_padded(pat, full_norm):
                 return clean_label
 
     raw_mfg = str(item.get("manufacturer") or "").strip()
@@ -573,6 +619,22 @@ def build_search_index(catalog_data: dict[str, Any] | None) -> list[dict[str, An
     return indexed
 
 
+def _entry_belongs_to_family(entry: dict[str, Any], fam: dict[str, Any]) -> bool:
+    t_norm = entry["norm"]
+    name_norm = entry["name_norm"]
+    if fam["id"] != "cleaning":
+        if any(_kw_matches_padded(nf, t_norm) for nf in NON_FOOD_EXCLUSIONS):
+            return False
+    if any(_kw_matches_padded(ex, t_norm) for ex in fam["exclude"]):
+        return False
+    if any(_kw_matches_padded(inc, name_norm) or _kw_matches_padded(inc, t_norm) for inc in fam["include"]):
+        price_val = float(entry["item"].get("price") or 0.0)
+        if price_val <= 0.0 and not entry["item"].get("is_seed_preview"):
+            return False
+        return True
+    return False
+
+
 def browse_family_inventory(
     family_id: str,
     indexed_catalog: list[dict[str, Any]],
@@ -587,22 +649,9 @@ def browse_family_inventory(
     returning available brands with item counts, subtype counts, and sorted product cards.
     """
     fam = FAMILY_BY_ID.get(family_id, SMART_FAMILIES[0])
-    inc_norms = [normalize_hebrew(k) for k in fam["include"] if normalize_hebrew(k)]
-    exc_norms = [normalize_hebrew(k) for k in fam["exclude"] if normalize_hebrew(k)]
 
     # Step 1: Collect all items in Branch 90 belonging to this family
-    family_entries: list[dict[str, Any]] = []
-    for entry in indexed_catalog:
-        t_norm = entry["norm"]
-        name_norm = entry["name_norm"]
-        if any(ex in t_norm for ex in exc_norms):
-            continue
-        if any(inc in name_norm or inc in t_norm for inc in inc_norms):
-            # Ignore zero/broken price placeholder rows unless seed preview
-            price_val = float(entry["item"].get("price") or 0.0)
-            if price_val <= 0.0 and not entry["item"].get("is_seed_preview"):
-                continue
-            family_entries.append(entry)
+    family_entries = [entry for entry in indexed_catalog if _entry_belongs_to_family(entry, fam)]
 
     # Compute brand counts across the whole family (before brand filter so pills stay stable!)
     brand_counts: dict[str, int] = {}
@@ -610,17 +659,16 @@ def browse_family_inventory(
         b = entry["brand"]
         brand_counts[b] = brand_counts.get(b, 0) + 1
 
-    # Order brands by count descending, keeping 'מותגים נוספים' at the end
     sorted_brands = sorted(
         brand_counts.items(),
         key=lambda kv: (kv[0] == "מותגים נוספים", -kv[1], kv[0]),
     )
 
     # Step 2: Apply subtype, promo, brand, and free-text filters
-    subtype_kws: list[str] = []
+    subtype_raw_kws: list[str] = []
     for st_id, _st_lbl, kws in fam.get("subtypes", []):
         if st_id == subtype_id and kws:
-            subtype_kws = [normalize_hebrew(k) for k in kws if normalize_hebrew(k)]
+            subtype_raw_kws = list(kws)
             break
 
     q_tokens = tokenize(search_within) if search_within.strip() else []
@@ -632,7 +680,7 @@ def browse_family_inventory(
             continue
         if only_promos and not item.get("promos"):
             continue
-        if subtype_kws and not any(sk in entry["norm"] for sk in subtype_kws):
+        if subtype_raw_kws and not any(_kw_matches_padded(sk, entry["norm"]) or normalize_hebrew(sk) in entry["norm"] for sk in subtype_raw_kws):
             continue
         if q_tokens:
             if not all(_token_matches_target(qt, entry["tokens"], entry["norm"]) > 0 for qt in q_tokens):
@@ -647,7 +695,6 @@ def browse_family_inventory(
     elif sort_by == "promos_first":
         filtered_items.sort(key=lambda x: (not bool(x.get("promos")), x.get("price") or 9999.0))
     else:
-        # Recommended: items with known brands & promos & pre-seeded photos slightly boosted
         filtered_items.sort(
             key=lambda x: (
                 x.get("clean_brand") == "מותגים נוספים",
@@ -668,19 +715,11 @@ def count_all_families(indexed_catalog: list[dict[str, Any]]) -> dict[str, dict[
     """Compute item count and active promo count per visual family for shelf cards."""
     stats: dict[str, dict[str, int]] = {}
     for fam in SMART_FAMILIES:
-        inc_norms = [normalize_hebrew(k) for k in fam["include"] if normalize_hebrew(k)]
-        exc_norms = [normalize_hebrew(k) for k in fam["exclude"] if normalize_hebrew(k)]
         total = 0
         promos = 0
         brands_seen: set[str] = set()
         for entry in indexed_catalog:
-            t_norm = entry["norm"]
-            if any(ex in t_norm for ex in exc_norms):
-                continue
-            if any(inc in entry["name_norm"] or inc in t_norm for inc in inc_norms):
-                p = float(entry["item"].get("price") or 0.0)
-                if p <= 0.0 and not entry["item"].get("is_seed_preview"):
-                    continue
+            if _entry_belongs_to_family(entry, fam):
                 total += 1
                 brands_seen.add(entry["brand"])
                 if entry["item"].get("promos"):
