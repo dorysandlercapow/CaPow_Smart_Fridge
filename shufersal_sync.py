@@ -434,6 +434,22 @@ def sync_branch_catalog(
         except Exception as exc:
             print(f"[WARN] Excel export skipped/failed: {exc}", file=sys.stderr)
 
+    # Warm dynamic Shufersal Online product image cache for core office categories (non-blocking / best-effort)
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        from image_resolver import harvest_shufersal_search_query
+
+        warm_queries = [
+            "יוגורט דנונה מולר יופלה",
+            "חלב תנובה אלפרו קוטג",
+            "קוקה קולה זירו נביעות סודה",
+            "קפה טסטרס קפסולות לחם פסטרמה",
+        ]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda q: harvest_shufersal_search_query(q, timeout=3.0), warm_queries))
+    except Exception:
+        pass
+
     return catalog_payload
 
 

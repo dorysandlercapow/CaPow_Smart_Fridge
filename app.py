@@ -1,12 +1,19 @@
 from __future__ import annotations
 
 import copy
-import datetime
+import html
 import os
+import urllib.parse
 from typing import Any
 
 import streamlit as st
 
+from image_resolver import (
+    FAMILY_HERO_IMAGES,
+    build_svg_placeholder_data_uri,
+    get_product_image_fast,
+    resolve_images_for_items,
+)
 from shufersal_sync import (
     DEFAULT_STORE_ID,
     DEFAULT_STORE_NAME,
@@ -18,11 +25,18 @@ from shufersal_sync import (
     sync_branch_catalog,
 )
 from smart_engine import (
+    FAMILY_BY_ID,
+    SMART_FAMILIES,
+    analyze_cart_deals,
+    browse_family_inventory,
     build_cart_excel_bytes,
     build_search_index,
     classify_aisle,
     compute_smart_insights,
+    count_all_families,
+    extract_clean_brand,
     format_whatsapp_summary,
+    map_office_item_to_family_id,
     match_product_in_branch,
     normalize_hebrew,
     search_branch_products,
@@ -40,142 +54,387 @@ from storage import (
 
 # --- הגדרות עמוד ---
 st.set_page_config(
-    page_title="CaPow Smart Fridge ⚡",
+    page_title="CaPow Smart Fridge 3.0 ⚡",
     page_icon="⚡",
-    layout="centered",
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-# --- הזרקת CSS מותאם RTL ל-CaPow (ללא פגיעה באייקוני Material של Streamlit) ---
+# --- עיצוב Ultra-Visual Supermarket UX (RTL + Glassmorphism + הגנה על Material Icons) ---
 st.markdown(
     """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap');
 
     [data-testid="stHeader"] {
-        display: none !important;
+        background: transparent !important;
     }
     footer {
         visibility: hidden !important;
     }
 
-    .stApp, .stApp .main {
+    .stApp {
+        background: linear-gradient(180deg, #f4f8ff 0%, #f8fafc 45%, #ffffff 100%);
         direction: rtl;
         font-family: 'Heebo', sans-serif;
     }
 
-    /* שמירה על פונט Heebo בטקסטים מבלי לשבור אייקוני Material Symbols */
-    .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
-    .stApp label, .stApp input, .stApp textarea, .stApp button,
-    .stMarkdown {
+    .stApp .block-container {
+        max-width: 1200px !important;
+        padding-top: 1.4rem !important;
+        padding-bottom: 3.5rem !important;
+        direction: rtl;
+    }
+
+    /* שמירה על פונט Heebo מבלי לפגוע באייקוני Material Symbols של Streamlit */
+    .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
+    .stApp label, .stApp input, .stApp textarea, .stApp button, .stMarkdown {
         font-family: 'Heebo', sans-serif !important;
     }
 
-    [data-testid="stIconMaterial"], .material-symbols-rounded {
+    [data-testid="stIconMaterial"], .material-symbols-rounded, span[translate="no"] {
         font-family: 'Material Symbols Rounded' !important;
         direction: ltr !important;
     }
 
-    .capow-title {
-        background: linear-gradient(90deg, #0052D4 0%, #4364F7 50%, #6FB1FC 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-weight: 900;
-    }
-
-    div[data-baseweb="select"], div[data-baseweb="base-input"] input {
-        direction: rtl;
+    /* RTL לתיבות קלט ודיאלוגים */
+    div[data-baseweb="select"], div[data-baseweb="base-input"] input,
+    div[role="dialog"] {
+        direction: rtl !important;
     }
 
     div[data-baseweb="base-input"] > div, div[data-baseweb="select"] > div {
-        border-radius: 10px !important;
-        border: 1.5px solid #d1d5db !important;
-        background-color: #f9fafb !important;
+        border-radius: 12px !important;
+        border: 1.5px solid #dbe3f0 !important;
+        background-color: #ffffff !important;
+        transition: all 0.2s ease !important;
     }
 
     div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > div:focus-within {
-        border-color: #4364F7 !important;
-        box-shadow: 0 0 10px rgba(67, 100, 247, 0.2) !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
     }
 
-    .stButton > button {
-        background: linear-gradient(90deg, #4364F7, #6FB1FC) !important;
-        color: white !important;
+    /* היררכיית כפתורים מודרנית: Primary חשמלי מול Secondary זכוכית נקייה */
+    .stButton > button[kind="primary"],
+    .stFormSubmitButton > button {
+        background: linear-gradient(135deg, #0052D4 0%, #2563eb 55%, #38bdf8 100%) !important;
+        color: #ffffff !important;
         border: none !important;
-        border-radius: 8px !important;
-        padding: 8px 18px !important;
-        font-weight: 700 !important;
-        transition: all 0.2s ease !important;
-        border-bottom: 3px solid #0052D4 !important;
+        border-radius: 12px !important;
+        padding: 0.52rem 1rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.01em;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24) !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
     }
 
-    .stButton > button:hover {
+    .stButton > button[kind="primary"]:hover,
+    .stFormSubmitButton > button:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34) !important;
+        color: #ffffff !important;
+    }
+
+    .stButton > button[kind="secondary"] {
+        background: #ffffff !important;
+        color: #1e3a8a !important;
+        border: 1.5px solid #dbeafe !important;
+        border-radius: 12px !important;
+        padding: 0.46rem 0.9rem !important;
+        font-weight: 700 !important;
+        transition: all 0.18s ease !important;
+    }
+
+    .stButton > button[kind="secondary"]:hover {
+        background: #eff6ff !important;
+        border-color: #60a5fa !important;
         transform: translateY(-1px) !important;
-        box-shadow: 0 5px 14px rgba(67, 100, 247, 0.28) !important;
-        color: white !important;
+        color: #1d4ed8 !important;
+    }
+
+    /* באנר עליון ממותג CaPow */
+    .capow-hero {
+        background: linear-gradient(135deg, #0b192c 0%, #0f2c59 52%, #0052D4 100%);
+        border-radius: 22px;
+        padding: 24px 28px;
+        color: #ffffff;
+        box-shadow: 0 14px 34px rgba(15, 44, 89, 0.18);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .capow-hero::after {
+        content: "";
+        position: absolute;
+        left: -60px;
+        top: -60px;
+        width: 220px;
+        height: 220px;
+        background: radial-gradient(circle, rgba(56,189,248,0.32) 0%, rgba(56,189,248,0) 70%);
+        pointer-events: none;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #e0f2fe;
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .hero-title {
+        font-size: 2.05rem;
+        font-weight: 900;
+        margin: 0;
+        line-height: 1.2;
+        color: #ffffff;
+    }
+
+    .hero-accent {
+        background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 50%, #a5f3fc 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+        color: #cbd5e1;
+        font-size: 0.96rem;
+        margin-top: 6px;
+        margin-bottom: 0;
+    }
+
+    /* כרטיסי מדדים עליונים */
+    .kpi-glass {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 14px 16px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        text-align: right;
+        height: 100%;
+    }
+    .kpi-top {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+    .kpi-num {
+        font-size: 1.45rem;
+        font-weight: 900;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .kpi-foot {
+        font-size: 0.74rem;
+        color: #2563eb;
+        font-weight: 600;
+        margin-top: 3px;
+    }
+
+    /* כרטיס קטגוריה ויזואלי בסופר */
+    .cat-shelf-card {
+        text-align: center;
+        padding: 4px 4px 6px 4px;
+    }
+    .cat-img-wrap {
+        height: 112px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 45%, #ffffff 50%, #eff6ff 100%);
+        border-radius: 14px;
+        margin-bottom: 10px;
+        padding: 8px;
+        position: relative;
+        overflow: hidden;
+    }
+    .cat-img-wrap img {
+        max-height: 96px;
+        max-width: 92%;
+        object-fit: contain;
+        filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.10));
+        transition: transform 0.25s ease;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:hover .cat-img-wrap img {
+        transform: scale(1.07);
+    }
+    .cat-title {
+        font-size: 1.06rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 2px;
+    }
+    .cat-sub {
+        font-size: 0.77rem;
+        color: #64748b;
+        min-height: 34px;
+        line-height: 1.3;
+        margin-bottom: 6px;
+    }
+    .cat-count-pill {
+        display: inline-block;
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    /* כרטיס מוצר ויזואלי בסגנון Shufersal Online / Wolt Market */
+    .prod-stage {
+        height: 136px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 45%, #ffffff 58%, #f1f5f9 100%);
+        border-radius: 14px;
+        padding: 10px;
+        margin-bottom: 8px;
+        position: relative;
+        overflow: hidden;
+    }
+    .prod-stage img {
+        max-height: 116px;
+        max-width: 90%;
+        object-fit: contain;
+        filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.09));
+        transition: transform 0.22s ease;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img {
+        transform: scale(1.06);
+    }
+    .badge-promo-top {
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        background: linear-gradient(135deg, #f59e0b, #ea580c);
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(234, 88, 12, 0.28);
+        z-index: 2;
+    }
+    .badge-incart-top {
+        position: absolute;
+        top: 7px;
+        left: 7px;
+        background: #16a34a;
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        z-index: 2;
+    }
+    .prod-brand-pill {
+        display: inline-block;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 1px 8px;
+        border-radius: 6px;
+        margin-bottom: 4px;
+    }
+    .prod-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.28;
+        min-height: 38px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 4px;
+    }
+    .prod-meta-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: 4px;
+        margin-bottom: 6px;
+    }
+    .prod-price {
+        font-size: 1.14rem;
+        font-weight: 900;
+        color: #0052D4;
+    }
+    .prod-weight {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+    .prod-promo-desc {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        border-radius: 8px;
+        padding: 3px 7px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* כרטיס שורה בעגלת הקניות עם תמונה ממוזערת */
+    .cart-row-flex {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        direction: rtl;
+    }
+    .cart-thumb {
+        width: 62px;
+        height: 62px;
+        min-width: 62px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
+    }
+    .cart-thumb img {
+        max-width: 52px;
+        max-height: 52px;
+        object-fit: contain;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 16px !important;
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+        border-color: #bfdbfe !important;
+        box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08) !important;
     }
 
     div[data-testid="stAlert"] {
         direction: rtl;
-        border-radius: 10px !important;
-        border-right: 5px solid #4364F7 !important;
-        border-left: none !important;
-    }
-
-    .kpi-box {
-        background: linear-gradient(135deg, #f8faff 0%, #eef4ff 100%);
-        border: 1px solid #dbeafe;
-        border-radius: 12px;
-        padding: 12px 14px;
-        text-align: center;
-    }
-    .kpi-val {
-        font-size: 1.35rem;
-        font-weight: 900;
-        color: #1e40af;
-    }
-    .kpi-lbl {
-        font-size: 0.82rem;
-        color: #475569;
-    }
-    .stock-ok {
-        display: inline-block;
-        background: #dcfce7;
-        color: #166534;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        margin-top: 4px;
-    }
-    .stock-miss {
-        display: inline-block;
-        background: #ffedd5;
-        color: #9a3412;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        margin-top: 4px;
-    }
-    .promo-pill {
-        display: inline-block;
-        background: #fef3c7;
-        color: #92400e;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 0.73rem;
-        font-weight: 700;
-        margin-top: 3px;
-    }
-    .in-cart-pill {
-        display: inline-block;
-        background: #dbeafe;
-        color: #1d4ed8;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        margin-top: 3px;
+        border-radius: 14px !important;
     }
 </style>
 """,
@@ -184,11 +443,15 @@ st.markdown(
 
 # --- אתחול Session State ---
 for key_name, default_val in [
+    ("requester_name", ""),
     ("user_note", ""),
     ("add_qty", 1),
     ("add_urgent", False),
     ("pending_toast", None),
     ("shufersal_auto_checked_date", ""),
+    ("dialog_added_count", 0),
+    ("inline_selected_family", None),
+    ("modal_page_limit", 24),
 ]:
     if key_name not in st.session_state:
         st.session_state[key_name] = default_val
@@ -198,7 +461,7 @@ if st.session_state["pending_toast"]:
     st.toast(msg, icon=icn)
     st.session_state["pending_toast"] = None
 
-# --- קריאת סודות בצורה בטוחה (ללא קריסה גם אם אין secrets.toml) ---
+# --- קריאת סודות בצורה בטוחה ---
 JSONBIN_API_KEY = get_secret_safe(st, "JSONBIN_API_KEY", "")
 JSONBIN_BIN_ID = get_secret_safe(st, "JSONBIN_BIN_ID", "")
 ADMIN_PASSWORD = get_secret_safe(st, "ADMIN_PASSWORD", "capow2026")
@@ -207,14 +470,17 @@ BUYER_PASSWORD = get_secret_safe(st, "BUYER_PASSWORD", "1234")
 
 # --- טעינה חכמה וסינכרון יומי ב-06:00 של מלאי שופרסל רחוב האנרגיה 77 (סניף 90) ---
 @st.cache_resource(show_spinner=False)
-def get_indexed_shufersal_state(cache_buster: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+def get_indexed_shufersal_state(
+    cache_buster: str,
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]], dict[str, dict[str, int]]]:
     _ = cache_buster
     cat = load_cached_branch_catalog(JSON_OUTPUT_PATH)
     idx = build_search_index(cat)
-    return cat, idx
+    fam_stats = count_all_families(idx)
+    return cat, idx, fam_stats
 
 
-def ensure_shufersal_daily_6am() -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+def ensure_shufersal_daily_6am() -> tuple[dict[str, Any] | None, list[dict[str, Any]], dict[str, dict[str, int]]]:
     cached = load_cached_branch_catalog(JSON_OUTPUT_PATH)
     today_key = now_ist_str("%Y-%m-%d-%H")
     if needs_daily_6am_sync(cached) and st.session_state.get("shufersal_auto_checked_date") != today_key:
@@ -230,11 +496,11 @@ def ensure_shufersal_daily_6am() -> tuple[dict[str, Any] | None, list[dict[str, 
         except Exception as exc:
             log_event("WARN", f"סנכרון שופרסל אוטומטי נכשל (ממשיך עם מטמון קיים): {exc}")
 
-    buster = (cached or {}).get("synced_at_ist", "none")
+    buster = (cached or {}).get("synced_at_ist", "seed_preview")
     return get_indexed_shufersal_state(buster)
 
 
-shufersal_catalog, shufersal_index = ensure_shufersal_daily_6am()
+shufersal_catalog, shufersal_index, family_stats = ensure_shufersal_daily_6am()
 
 # --- טעינת נתוני המקרר ---
 db_data = load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
@@ -242,49 +508,81 @@ shopping_list: list[dict[str, Any]] = db_data.get("shopping_list", [])
 CATEGORIES: dict[str, list[dict[str, str]]] = db_data.get("categories", {})
 
 
-# --- פונקציית הוספה חכמה (כולל הצבעת +1, כמות, דחיפות, וקוד מוצר משופרסל) ---
+def get_cart_maps(cur_list: list[dict[str, Any]]) -> tuple[dict[str, int], dict[str, int]]:
+    by_code: dict[str, int] = {}
+    by_norm: dict[str, int] = {}
+    for c_item in cur_list:
+        q = int(c_item.get("qty", 1) or 1)
+        sc = str(c_item.get("shufersal_code") or "").strip()
+        if sc:
+            by_code[sc] = by_code.get(sc, 0) + q
+        nm = normalize_hebrew(c_item.get("base_name") or c_item.get("item", ""))
+        if nm:
+            by_norm[nm] = by_norm.get(nm, 0) + q
+    return by_code, by_norm
+
+
+cart_qty_by_code, cart_qty_by_norm = get_cart_maps(shopping_list)
+
+
+# --- פונקציית הוספה חכמה לעגלה (תומכת בתמונת מוצר, ברקוד, מותג ושם המבקש) ---
 def add_product_to_list(
     name: str,
-    emoji: str = "📦",
+    emoji: str = "🛒",
     shufersal_code: str = "",
     custom_price: float | None = None,
+    image_url: str = "",
     explicit_qty: int | None = None,
     explicit_urgent: bool | None = None,
     explicit_note: str | None = None,
-) -> None:
+    from_dialog: bool = False,
+) -> bool:
     note = (explicit_note if explicit_note is not None else st.session_state.get("user_note", "")).strip()
     qty = int(explicit_qty if explicit_qty is not None else st.session_state.get("add_qty", 1) or 1)
     urgent = bool(explicit_urgent if explicit_urgent is not None else st.session_state.get("add_urgent", False))
+    requester = str(st.session_state.get("requester_name", "") or "").strip()
 
     if name == "אחר" and not note:
-        st.session_state["pending_toast"] = ("⚠️ חובה להקליד הערה מה חסר לפני שמוסיפים 'אחר'!", "⚠️")
-        return
+        st.toast("⚠️ חובה להקליד הערה מה חסר לפני שמוסיפים 'אחר'!", icon="⚠️")
+        return False
 
     base_name = name if name != "אחר" else note
     display_item = f"{emoji} {name}" if name != "אחר" else f"{emoji} מוצר אחר"
-    if note:
+    if note and name != "אחר":
         display_item += f" ({note})"
+    elif name == "אחר":
+        display_item = f"{emoji} {note}"
+
+    if not image_url and base_name:
+        resolved_img, is_real = get_product_image_fast(code=shufersal_code, name=base_name, emoji=emoji)
+        if is_real:
+            image_url = resolved_img
 
     fresh_db = load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
     cur_list: list[dict[str, Any]] = fresh_db.get("shopping_list", [])
 
-    # בדיקה אם המוצר כבר בעגלה -> העלאת כמות/ביקוש במקום שגיאה!
     norm_target = normalize_hebrew(base_name)
     matched_existing = None
     for existing in cur_list:
         ex_base = normalize_hebrew(existing.get("base_name") or existing.get("item", ""))
-        if (shufersal_code and existing.get("shufersal_code") == shufersal_code) or (
+        if (shufersal_code and existing.get("shufersal_code") == shufersal_code and existing.get("note", "") == note) or (
             norm_target and ex_base == norm_target and existing.get("note", "") == note
         ):
             matched_existing = existing
             break
 
     if matched_existing is not None:
-        matched_existing["qty"] = int(matched_existing.get("qty", 1)) + qty
+        matched_existing["qty"] = int(matched_existing.get("qty", 1)) + max(1, qty)
         matched_existing["votes"] = int(matched_existing.get("votes", 1)) + 1
         if urgent:
             matched_existing["urgent"] = True
-        toast_text = f"עודכן ביקוש בעגלה: {matched_existing['item']} (×{matched_existing['qty']}) 🔥"
+        if image_url and not matched_existing.get("image_url"):
+            matched_existing["image_url"] = image_url
+        if requester:
+            reqs = matched_existing.setdefault("requesters", [])
+            if requester not in reqs:
+                reqs.append(requester)
+        toast_text = f"עודכן בעגלה: {matched_existing['base_name']} (×{matched_existing['qty']}) 🔥"
     else:
         cur_list.append(
             {
@@ -299,31 +597,295 @@ def add_product_to_list(
                 "added_ts": now_ist_str(),
                 "shufersal_code": shufersal_code,
                 "custom_price": custom_price,
+                "image_url": image_url,
+                "requesters": [requester] if requester else [],
             }
         )
-        toast_text = f"התווסף לעגלה: {display_item} ⚡"
+        toast_text = f"נוסף למקרר: {base_name} ⚡"
 
-    # עדכון מונה מבוקשים להיסטוריה חכמה
     req_stats = fresh_db.setdefault("request_stats", {})
     req_stats[base_name] = int(req_stats.get(base_name, 0)) + 1
 
     fresh_db["shopping_list"] = cur_list
     ok, _ = save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
     if ok:
-        st.session_state["user_note"] = ""
-        st.session_state["add_qty"] = 1
-        st.session_state["add_urgent"] = False
-        st.session_state["pending_toast"] = (toast_text, "✅")
-    else:
-        st.session_state["pending_toast"] = ("⚠️ שגיאה בשמירת הפריט.", "❌")
+        if from_dialog:
+            st.session_state["dialog_added_count"] = int(st.session_state.get("dialog_added_count", 0)) + max(1, qty)
+            st.toast(toast_text, icon="✅")
+        else:
+            st.session_state["user_note"] = ""
+            st.session_state["add_qty"] = 1
+            st.session_state["add_urgent"] = False
+            st.session_state["pending_toast"] = (toast_text, "✅")
+        return True
+
+    st.toast("⚠️ שגיאה בשמירת הפריט.", icon="❌")
+    return False
 
 
-# --- העשרת עגלת הקניות מול מלאי ומחירי שופרסל האנרגיה 77 ---
+def adjust_cart_item_qty(item_idx: int, delta: int) -> None:
+    fresh_db = load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+    cur_list: list[dict[str, Any]] = fresh_db.get("shopping_list", [])
+    if 0 <= item_idx < len(cur_list):
+        new_q = int(cur_list[item_idx].get("qty", 1)) + delta
+        if new_q <= 0:
+            removed = cur_list.pop(item_idx)
+            msg = f"הוסר מהעגלה: {removed.get('base_name', '')}"
+        else:
+            cur_list[item_idx]["qty"] = new_q
+            msg = f"עודכנה כמות: {cur_list[item_idx].get('base_name', '')} (×{new_q})"
+        fresh_db["shopping_list"] = cur_list
+        save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+        st.session_state["pending_toast"] = (msg, "🛒")
+
+
+# --- רכיב בחירת פילטרים עם תמיכה אוטומטית ב-st.pills וב-fallback ---
+def render_pill_selector(label: str, options: list[str], key: str, default_val: str | None = None) -> str:
+    if not options:
+        return ""
+    default_pick = default_val if default_val in options else options[0]
+    if hasattr(st, "pills"):
+        picked = st.pills(label, options=options, default=default_pick, key=key)
+        return picked if picked in options else default_pick
+    return st.radio(label, options=options, horizontal=True, key=key)
+
+
+# --- רינדור גריד כרטיסי מוצר ויזואליים אמיתיים משופרסל ---
+def render_visual_product_grid(
+    products: list[dict[str, Any]],
+    key_prefix: str,
+    context_query: str = "",
+    emoji_default: str = "🛒",
+    cols_count: int = 3,
+    inside_dialog: bool = False,
+) -> None:
+    if not products:
+        st.info("לא נמצאו מוצרים תואמים לסינון הנוכחי — נסו לבחור 'כל החברות' או לנקות את שדה החיפוש.")
+        return
+
+    # השלמת תמונות חיות במקביל מתוך שופרסל אונליין עבור המוצרים המוצגים כעת
+    resolved_map = resolve_images_for_items(
+        products[:24],
+        context_query=context_query,
+        max_network_skus=8,
+    )
+
+    live_db = load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID) if inside_dialog else db_data
+    live_by_code, live_by_norm = get_cart_maps(live_db.get("shopping_list", []))
+
+    cols = st.columns(cols_count)
+    for idx, prod in enumerate(products):
+        code = str(prod.get("code") or "").strip()
+        p_name = str(prod.get("name") or "").strip()
+        brand = prod.get("clean_brand") or extract_clean_brand(prod)
+        price = float(prod.get("price") or 0.0)
+        qty_str = f"{prod.get('quantity', '')} {prod.get('unit_qty', '')}".strip()
+        promos = prod.get("promos") or []
+
+        fallback_svg = build_svg_placeholder_data_uri(emoji=emoji_default, title=brand)
+        img_url = resolved_map.get(code) or prod.get("image_url")
+        if not img_url:
+            img_url, _ = get_product_image_fast(
+                code=code,
+                name=p_name,
+                manufacturer=brand,
+                emoji=emoji_default,
+            )
+
+        in_cart_qty = live_by_code.get(code, 0) or live_by_norm.get(normalize_hebrew(p_name), 0)
+
+        safe_name = html.escape(p_name)
+        safe_brand = html.escape(brand)
+        safe_qty = html.escape(qty_str)
+        safe_img = html.escape(img_url, quote=True)
+        safe_fallback = html.escape(fallback_svg, quote=True)
+
+        promo_top_html = '<span class="badge-promo-top">🏷️ מבצע</span>' if promos else ""
+        incart_top_html = f'<span class="badge-incart-top">בעגלה ×{in_cart_qty} ✓</span>' if in_cart_qty else ""
+        promo_line_html = (
+            f'<div class="prod-promo-desc" title="{html.escape(promos[0])}">🏷️ {html.escape(promos[0])}</div>'
+            if promos
+            else '<div style="height:27px;"></div>'
+        )
+        price_str = f"₪{price:.2f}" if price > 0 else "במלאי"
+
+        with cols[idx % cols_count]:
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div class="prod-stage">
+                        {promo_top_html}
+                        {incart_top_html}
+                        <img src="{safe_img}" alt="{safe_name}" loading="lazy"
+                             onerror="this.onerror=null;this.src='{safe_fallback}';" />
+                    </div>
+                    <div><span class="prod-brand-pill">{safe_brand}</span></div>
+                    <div class="prod-title" title="{safe_name}">{safe_name}</div>
+                    <div class="prod-meta-row">
+                        <span class="prod-price">{price_str}</span>
+                        <span class="prod-weight">{safe_qty}</span>
+                    </div>
+                    {promo_line_html}
+                    """,
+                    unsafe_allow_html=True,
+                )
+                btn_txt = f"הוסף עוד +1 (בעגלה ×{in_cart_qty}) ⚡" if in_cart_qty else "הוסף למקרר ⚡"
+                if st.button(
+                    btn_txt,
+                    key=f"{key_prefix}_{idx}_{code}_{p_name[:10]}",
+                    type="primary" if not in_cart_qty else "secondary",
+                    use_container_width=True,
+                ):
+                    add_product_to_list(
+                        name=f"{p_name} ({brand})" if brand not in p_name and brand != "מותגים נוספים" else p_name,
+                        emoji=emoji_default,
+                        shufersal_code=code,
+                        custom_price=price if price > 0 else None,
+                        image_url=img_url if img_url.startswith("https://") else "",
+                        from_dialog=inside_dialog,
+                    )
+                    if not inside_dialog:
+                        st.rerun()
+
+
+# --- חווית המדף הוויזואלי (תוך-דיאלוג או Inline): סינון לפי חברות, תתי-סוגים, מחירים ותמונות אמיתיות ---
+def render_family_shelf_explorer(
+    family_id: str,
+    preset_search: str = "",
+    inside_dialog: bool = False,
+) -> None:
+    fam = FAMILY_BY_ID.get(family_id, SMART_FAMILIES[0])
+    scope_prefix = f"dlg_{family_id}" if inside_dialog else f"inl_{family_id}"
+
+    # אם נכנסו עם חיפוש ממוקד מראש (למשל לחצו 'כל הסוגים' על קוטג'), מאתחלים פעם אחת
+    search_key = f"{scope_prefix}_q"
+    if preset_search and search_key not in st.session_state:
+        st.session_state[search_key] = preset_search
+
+    # חישוב המותגים הזמינים במלאי סניף האנרגיה 77 עבור הקטגוריה הזו
+    base_scan = browse_family_inventory(family_id=family_id, indexed_catalog=shufersal_index)
+
+    # פס עליון בדיאלוג: חיווי חי כמה מוצרים נוספו + כפתור סיום מהיר
+    if inside_dialog:
+        top_c1, top_c2 = st.columns([3.2, 1.3])
+        with top_c1:
+            added_now = int(st.session_state.get("dialog_added_count", 0))
+            live_total = len(load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID).get("shopping_list", []))
+            st.markdown(
+                f"**{fam['emoji']} {fam['title']}** — נמצאו **{base_scan['total_in_family']}** מוצרים במלאי "
+                f"| 🛒 בעגלה כרגע: **{live_total}** פריטים"
+                + (f" *(+{added_now} נוספו כעת!)*" if added_now else "")
+            )
+        with top_c2:
+            if st.button("✅ סיום בחירה וחזרה לעגלה", key=f"{scope_prefix}_finish", type="primary", use_container_width=True):
+                st.session_state["dialog_added_count"] = 0
+                st.rerun()
+
+    # 1. סינון לפי חברה / מותג (בדיוק כמו באתר סופר!)
+    brand_label_to_val: dict[str, str] = {f"כל החברות ({base_scan['total_in_family']})": "all"}
+    for b_name, b_cnt in base_scan["brands"][:12]:
+        brand_label_to_val[f"{b_name} ({b_cnt})"] = b_name
+
+    picked_brand_lbl = render_pill_selector(
+        "🏢 בחרו חברה / מותג:",
+        options=list(brand_label_to_val.keys()),
+        key=f"{scope_prefix}_brand",
+    )
+    selected_brand = brand_label_to_val.get(picked_brand_lbl, "all")
+
+    # 2. סינון לפי תת-סוג (PRO/חלבון, עם פרי, טבעי, זירו וכו')
+    subtypes = fam.get("subtypes", [])
+    selected_subtype = "all"
+    if len(subtypes) > 1:
+        sub_lbl_map = {lbl: sid for sid, lbl, _kws in subtypes}
+        picked_sub_lbl = render_pill_selector(
+            "✨ סינון לפי סוג:",
+            options=list(sub_lbl_map.keys()),
+            key=f"{scope_prefix}_sub",
+        )
+        selected_subtype = sub_lbl_map.get(picked_sub_lbl, "all")
+
+    # 3. חיפוש חופשי בתוך הקטגוריה + מיון + מבצעים בלבד
+    f_c1, f_c2, f_c3 = st.columns([2.4, 1.3, 1.1])
+    with f_c1:
+        within_q = st.text_input(
+            "🔎 חיפוש ממוקד במדף זה:",
+            placeholder=f"למשל: וניל, תות, 5%, ללא סוכר, מארז...",
+            key=search_key,
+        )
+    with f_c2:
+        sort_label_map = {
+            "⭐ מומלץ ופופולרי": "recommended",
+            "🏷️ מבצעים תחילה": "promos_first",
+            "💰 מחיר: מהזול ליקר": "price_asc",
+            "💎 מחיר: מהיקר לזול": "price_desc",
+        }
+        picked_sort_lbl = st.selectbox("מיון:", list(sort_label_map.keys()), key=f"{scope_prefix}_sort")
+        sort_mode = sort_label_map[picked_sort_lbl]
+    with f_c3:
+        st.write("")
+        st.write("")
+        only_promos = st.checkbox("🏷️ רק במבצע", key=f"{scope_prefix}_promo")
+
+    filtered_res = browse_family_inventory(
+        family_id=family_id,
+        indexed_catalog=shufersal_index,
+        brand_filter=selected_brand,
+        subtype_id=selected_subtype,
+        search_within=within_q,
+        only_promos=only_promos,
+        sort_by=sort_mode,
+    )
+
+    items_matched = filtered_res["items"]
+    limit_key = f"{scope_prefix}_limit"
+    if limit_key not in st.session_state:
+        st.session_state[limit_key] = 18
+    show_n = int(st.session_state[limit_key])
+
+    st.caption(
+        f"מציג **{min(len(items_matched), show_n)}** מתוך **{len(items_matched)}** מוצרים זמינים בסניף שופרסל האנרגיה 77:"
+    )
+
+    harvest_ctx = f"{fam['harvest_query']} {selected_brand if selected_brand != 'all' else ''} {within_q}".strip()
+    render_visual_product_grid(
+        products=items_matched[:show_n],
+        key_prefix=f"{scope_prefix}_grid",
+        context_query=harvest_ctx,
+        emoji_default=fam["emoji"],
+        cols_count=3,
+        inside_dialog=inside_dialog,
+    )
+
+    if len(items_matched) > show_n:
+        if st.button(
+            f"👇 הצג עוד מוצרים ({len(items_matched) - show_n} נוספים במדף)",
+            key=f"{scope_prefix}_more",
+            type="secondary",
+            use_container_width=True,
+        ):
+            st.session_state[limit_key] = show_n + 18
+
+
+if hasattr(st, "dialog"):
+
+    @st.dialog("🏪 מדף הסופר הוויזואלי — שופרסל האנרגיה 77", width="large")
+    def open_visual_shelf_modal(family_id: str, preset_search: str = "") -> None:
+        render_family_shelf_explorer(family_id=family_id, preset_search=preset_search, inside_dialog=True)
+
+else:
+
+    def open_visual_shelf_modal(family_id: str, preset_search: str = "") -> None:
+        st.session_state["inline_selected_family"] = (family_id, preset_search)
+
+
+# --- העשרת עגלת הקניות הנוכחית מול מלאי, תמונות ומחירי שופרסל האנרגיה 77 ---
 enriched_cart: list[dict[str, Any]] = []
 estimated_total_nis = 0.0
 missing_in_branch_count = 0
+total_units_in_cart = 0
 
-for cart_item in shopping_list:
+for orig_idx, cart_item in enumerate(shopping_list):
     b_name = cart_item.get("base_name") or cart_item.get("item", "")
     match_res = match_product_in_branch(
         query_name=b_name,
@@ -334,105 +896,628 @@ for cart_item in shopping_list:
     unit_price = None
     promo_text = ""
     matched_name = ""
-    matched_code = ""
+    matched_code = cart_item.get("shufersal_code", "")
 
     if best:
         unit_price = best.get("price") or 0.0
         matched_name = best.get("name", "")
-        matched_code = best.get("code", "")
+        matched_code = best.get("code", "") or matched_code
         if best.get("promos"):
             promo_text = best["promos"][0]
     elif cart_item.get("custom_price"):
         unit_price = float(cart_item["custom_price"])
 
     qty_val = max(1, int(cart_item.get("qty", 1) or 1))
+    total_units_in_cart += qty_val
     line_total = round((unit_price or 0.0) * qty_val, 2)
     estimated_total_nis += line_total
-    if match_res.get("in_stock") is False:
+    if shufersal_catalog and match_res.get("in_stock") is False:
         missing_in_branch_count += 1
+
+    thumb_url = cart_item.get("image_url") or ""
+    if not thumb_url:
+        thumb_url, _ = get_product_image_fast(
+            code=matched_code,
+            name=matched_name or b_name,
+            emoji=cart_item.get("emoji", "🛒"),
+        )
 
     enriched_cart.append(
         {
             **cart_item,
+            "_orig_idx": orig_idx,
             "aisle": classify_aisle(b_name),
-            "in_stock": match_res.get("in_stock"),
+            "in_stock": match_res.get("in_stock") if shufersal_catalog else True,
             "matched_name": matched_name,
             "matched_code": matched_code,
             "unit_price": unit_price,
             "line_total": line_total,
             "promo_text": promo_text,
+            "thumb_url": thumb_url,
             "alternatives": match_res.get("alternatives", []),
         }
     )
 
-# מיון דחופים לראש הרשימה
-enriched_cart.sort(key=lambda x: (not x.get("urgent", False)))
+enriched_cart.sort(key=lambda x: (not x.get("urgent", False), x.get("aisle", "")))
 
-cart_qty_by_norm: dict[str, int] = {}
-for c_item in shopping_list:
-    nm = normalize_hebrew(c_item.get("base_name") or c_item.get("item", ""))
-    if nm:
-        cart_qty_by_norm[nm] = cart_qty_by_norm.get(nm, 0) + int(c_item.get("qty", 1) or 1)
-
-# --- כותרת ממותגת CaPow ---
-st.markdown(
-    '<h1 style="text-align: right; margin-top: 10px;">המקרר החכם של <span class="capow-title">CaPow</span> ⚡</h1>',
-    unsafe_allow_html=True,
+# --- באנר Hero עליון בסגנון Super-App ---
+sync_badge_txt = (
+    f"🟢 מחובר למלאי שופרסל האנרגיה 77 • עודכן {shufersal_catalog.get('synced_at_ist', '')[:16]}"
+    if shufersal_catalog
+    else "⚡ מצב קטלוג ויזואלי מהיר • לחצו למטה לסנכרון מלא מול סניף 90"
 )
 st.markdown(
-    '<div style="text-align: right;"><p dir="ltr" style="direction: ltr; display: inline-block; font-size: 1.05rem; color: #6b7280; margin-top: -12px; margin-bottom: 16px;">100% Uptime for our team\'s energy! • מסונכרן עם שופרסל רחוב האנרגיה 77</p></div>',
+    f"""
+    <div class="capow-hero">
+        <div class="hero-badge">{html.escape(sync_badge_txt)}</div>
+        <h1 class="hero-title">המקרר החכם של <span class="hero-accent">CaPow 3.0</span> ⚡</h1>
+        <p class="hero-sub">100% Uptime for our team's energy! • בוחרים מוצר לפי תמונה אמיתית, חברה ומלאי חי בסניף שופרסל רחוב האנרגיה 77</p>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
-# --- סרגל מדדים חכם (KPIs) ---
+# --- 4 כרטיסי KPI מזכוכית ---
 urgent_count = sum(1 for x in shopping_list if x.get("urgent"))
-k1, k2, k3 = st.columns(3)
+k1, k2, k3, k4 = st.columns(4)
 with k1:
     st.markdown(
-        f'<div class="kpi-box"><div class="kpi-val">🛒 {len(shopping_list)}</div>'
-        f'<div class="kpi-lbl">מוצרים ברשימה{f" ({urgent_count} דחופים 🚨)" if urgent_count else ""}</div></div>',
+        f'<div class="kpi-glass"><div class="kpi-top">🛒 עגלת המשרד</div>'
+        f'<div class="kpi-num">{len(shopping_list)} מוצרים ({total_units_in_cart} יח\')</div>'
+        f'<div class="kpi-foot">{f"🚨 {urgent_count} מסומנים דחוף!" if urgent_count else "מוכן לקנייה הבאה"}</div></div>',
         unsafe_allow_html=True,
     )
 with k2:
-    price_disp = f"₪{estimated_total_nis:.2f}" if estimated_total_nis > 0 else "₪0"
+    price_disp = f"₪{estimated_total_nis:,.2f}" if estimated_total_nis > 0 else "₪0.00"
     st.markdown(
-        f'<div class="kpi-box"><div class="kpi-val">💰 {price_disp}</div>'
-        f'<div class="kpi-lbl">אומדן סל בשופרסל האנרגיה</div></div>',
+        f'<div class="kpi-glass"><div class="kpi-top">💰 אומדן בסניף האנרגיה</div>'
+        f'<div class="kpi-num">{price_disp}</div>'
+        f'<div class="kpi-foot">לפי מחירי סניף 90 העדכניים</div></div>',
         unsafe_allow_html=True,
     )
 with k3:
-    if shufersal_catalog:
-        shuf_count = f"{shufersal_catalog.get('total_items', 0):,}"
-        shuf_sub = f"עודכן: {shufersal_catalog.get('synced_at_ist', '')[:16]}"
-    else:
-        shuf_count = "טרם סונכרן"
-        shuf_sub = "לחצו לסנכרון סניף 90"
+    promo_total = (shufersal_catalog or {}).get("items_on_promo", 0)
     st.markdown(
-        f'<div class="kpi-box"><div class="kpi-val">🏪 {shuf_count}</div>'
-        f'<div class="kpi-lbl">מוצרים בסניף האנרגיה 77<br><span style="font-size:0.72rem;">{shuf_sub}</span></div></div>',
+        f'<div class="kpi-glass"><div class="kpi-top">🏷️ מבצעים חמים בסניף</div>'
+        f'<div class="kpi-num">{promo_total:,} מבצעים</div>'
+        f'<div class="kpi-foot">מסומנים אוטומטית על המוצרים</div></div>',
+        unsafe_allow_html=True,
+    )
+with k4:
+    branch_total = (shufersal_catalog or {}).get("total_items", len(shufersal_index))
+    st.markdown(
+        f'<div class="kpi-glass"><div class="kpi-top">🏪 קטלוג האנרגיה 77</div>'
+        f'<div class="kpi-num">{branch_total:,} פריטים</div>'
+        f'<div class="kpi-foot">מתעדכן אוטומטית כל בוקר ב-06:00</div></div>',
         unsafe_allow_html=True,
     )
 
 st.write("")
 
-# --- פס סטטוס ואקסל שופרסל רחוב האנרגיה 77 ---
-with st.expander("🏪 מצב מלאי וקובץ אקסל — שופרסל אקספרס רחוב האנרגיה 77 (סניף 90)", expanded=False):
+# --- סרגל פרסונליזציה ואפשרויות הוספה (מי מבקש + כמות + דחיפות + הערה) ---
+with st.container(border=True):
+    p_c1, p_c2, p_c3, p_c4 = st.columns([1.6, 2.5, 0.9, 1.2])
+    with p_c1:
+        st.text_input(
+            "👋 מי מוסיף? (אופציונלי):",
+            key="requester_name",
+            placeholder="למשל: דורי (יוצג ליד המוצר)",
+        )
+    with p_c2:
+        st.text_input(
+            "✍️ הערה מיוחדת / בקשה למוצר 'אחר':",
+            key="user_note",
+            placeholder="למשל: 'בננות ירוקות', 'ללא לקטוז', או פירוט ל'אחר'...",
+        )
+    with p_c3:
+        st.number_input("🔢 כמות:", min_value=1, max_value=20, step=1, key="add_qty")
+    with p_c4:
+        st.write("")
+        st.write("")
+        st.checkbox("🚨 נגמר לגמרי! (דחוף)", key="add_urgent")
+
+# --- לשוניות חוויית הסופר הוויזואלית ---
+tab_supermarket, tab_office_quick, tab_smart_deals = st.tabs(
+    [
+        "🏪 מדפי הסופר הוויזואליים (בחירה לפי סוג, חברה ותמונה)",
+        "⚡ הקבועים של CaPow (הזמנה בלחיצה)",
+        "🔥 מבצעים חמים והמלצות חכמות",
+    ]
+)
+
+with tab_supermarket:
+    # חיפוש ויזואלי חי בכל סניף האנרגיה 77
+    s_bar1, s_bar2 = st.columns([3.8, 1.2])
+    with s_bar1:
+        global_visual_q = st.text_input(
+            "🔎 חיפוש ויזואלי מהיר בכל סניף שופרסל האנרגיה 77 (עם תמונות ומותגים):",
+            placeholder="הקלידו למשל: יוגורט, דנונה פרו, מולר, קוטג', קולה זירו, אלפרו, במבה, קפסולות...",
+            key="global_visual_search",
+        ).strip()
+    with s_bar2:
+        st.write("")
+        st.write("")
+        global_only_promo = st.checkbox("🏷️ רק מוצרים במבצע", key="global_visual_promo")
+
+    if global_visual_q or global_only_promo:
+        raw_hits = search_branch_products(
+            global_visual_q,
+            shufersal_index,
+            only_promos=global_only_promo,
+            limit=60,
+        )
+        if not raw_hits:
+            st.warning(f"לא נמצאו מוצרים עבור '{global_visual_q}' בקטלוג סניף האנרגיה 77. ניתן להוסיף בקשה חופשית בלשונית 'הקבועים של CaPow'!")
+        else:
+            # פילטר חברות דינמי גם על תוצאות החיפוש!
+            hit_brands: dict[str, int] = {}
+            for h in raw_hits:
+                b = h.get("clean_brand") or extract_clean_brand(h)
+                hit_brands[b] = hit_brands.get(b, 0) + 1
+            sorted_hit_brands = sorted(hit_brands.items(), key=lambda kv: (kv[0] == "מותגים נוספים", -kv[1]))
+            b_map = {f"כל החברות ({len(raw_hits)})": "all"}
+            for bn, bc in sorted_hit_brands[:10]:
+                b_map[f"{bn} ({bc})"] = bn
+
+            picked_search_b = render_pill_selector(
+                "🏢 סינון תוצאות לפי חברה:",
+                options=list(b_map.keys()),
+                key="search_brand_pills",
+            )
+            chosen_b = b_map.get(picked_search_b, "all")
+            shown_hits = [
+                h for h in raw_hits if chosen_b == "all" or (h.get("clean_brand") or extract_clean_brand(h)) == chosen_b
+            ]
+            st.caption(f"נמצאו **{len(shown_hits)}** מוצרים תואמים בסניף האנרגיה 77:")
+            render_visual_product_grid(
+                products=shown_hits[:24],
+                key_prefix="glob_vis",
+                context_query=global_visual_q,
+                cols_count=4,
+                inside_dialog=False,
+            )
+        st.divider()
+
+    st.markdown("#### 🛍️ בחרו מחלקה כדי לראות את כל הסוגים, החברות והתמונות בסניף האנרגיה 77:")
+
+    # תמיכה גם ב-Fallback inline אם גרסת Streamlit ישנה בלי st.dialog
+    if st.session_state.get("inline_selected_family"):
+        inl_fam_id, inl_preset = st.session_state["inline_selected_family"]
+        with st.container(border=True):
+            if st.button("✖️ סגור מדף פתוח", key="close_inl_shelf", type="secondary"):
+                st.session_state["inline_selected_family"] = None
+                st.rerun()
+            render_family_shelf_explorer(inl_fam_id, preset_search=inl_preset, inside_dialog=False)
+
+    shelf_cols = st.columns(4)
+    for f_idx, fam in enumerate(SMART_FAMILIES):
+        fid = fam["id"]
+        f_stat = family_stats.get(fid, {"total": 0, "promos": 0, "brands": 0})
+        hero_img = FAMILY_HERO_IMAGES.get(fid) or build_svg_placeholder_data_uri(fam["emoji"], fam["title"])
+        fallback_cat_svg = build_svg_placeholder_data_uri(fam["emoji"], fam["title"], fam["accent"])
+        promo_chip = (
+            f' • <span style="color:#ea580c;">🏷️ {f_stat["promos"]} במבצע</span>'
+            if f_stat.get("promos", 0) > 0
+            else ""
+        )
+
+        with shelf_cols[f_idx % 4]:
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div class="cat-shelf-card">
+                        <div class="cat-img-wrap">
+                            <img src="{html.escape(hero_img, quote=True)}"
+                                 alt="{html.escape(fam['title'])}"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='{html.escape(fallback_cat_svg, quote=True)}';" />
+                        </div>
+                        <div class="cat-title">{fam['emoji']} {html.escape(fam['title'])}</div>
+                        <div class="cat-sub">{html.escape(fam['subtitle'])}</div>
+                        <div class="cat-count-pill">{f_stat['total']} מוצרים • {f_stat['brands']} חברות{promo_chip}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button(
+                    "בחרו סוג ומותג 📸",
+                    key=f"open_shelf_{fid}",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    st.session_state["dialog_added_count"] = 0
+                    open_visual_shelf_modal(fid)
+
+with tab_office_quick:
+    st.markdown("#### ⚡ הזמנה מהירה מתוך קטלוג הקבועים של המשרד (כולל בקשת 'אחר')")
+    cat_tabs = st.tabs(list(CATEGORIES.keys()))
+    for c_tab, (cat_name, items) in zip(cat_tabs, CATEGORIES.items()):
+        with c_tab:
+            q_cols = st.columns(4)
+            for idx, item in enumerate(items):
+                p_name = item["name"]
+                p_emj = item.get("emoji", "📦")
+                in_c = cart_qty_by_norm.get(normalize_hebrew(p_name), 0)
+
+                with q_cols[idx % 4]:
+                    with st.container(border=True):
+                        if p_name == "אחר":
+                            svg_other = build_svg_placeholder_data_uri("✍️", "בקשה חופשית")
+                            st.markdown(
+                                f"""
+                                <div class="prod-stage">
+                                    <img src="{html.escape(svg_other, quote=True)}" alt="אחר" />
+                                </div>
+                                <div class="prod-title" style="text-align:center;">❓ מוצר אחר (הקלידו למעלה)</div>
+                                <div style="text-align:center; font-size:0.76rem; color:#64748b; margin-bottom:10px;">
+                                    רשמו בשדה 'הערה מיוחדת' למעלה ולחצו הוסף
+                                </div>
+                                """,
+                                unsafe_allow_html=True,
+                            )
+                            st.button(
+                                "הוסף בקשה חופשית ➕",
+                                key=f"q_other_{cat_name}_{idx}",
+                                type="secondary",
+                                on_click=add_product_to_list,
+                                args=("אחר", "❓"),
+                                use_container_width=True,
+                            )
+                        else:
+                            m_info = match_product_in_branch(p_name, shufersal_index)
+                            best_m = m_info.get("best_match")
+                            matched_code = best_m.get("code", "") if best_m else ""
+                            img_u, _ = get_product_image_fast(
+                                code=matched_code,
+                                name=best_m.get("name", p_name) if best_m else p_name,
+                                emoji=p_emj,
+                            )
+                            fb_svg = build_svg_placeholder_data_uri(p_emj, p_name)
+                            price_lbl = f"₪{best_m['price']:.2f}" if best_m and best_m.get("price") else "קטלוג משרד"
+                            promo_badge = (
+                                '<span class="badge-promo-top">🏷️ מבצע</span>'
+                                if best_m and best_m.get("promos")
+                                else ""
+                            )
+                            incart_badge = (
+                                f'<span class="badge-incart-top">בעגלה ×{in_c} ✓</span>' if in_c else ""
+                            )
+
+                            st.markdown(
+                                f"""
+                                <div class="prod-stage">
+                                    {promo_badge}
+                                    {incart_badge}
+                                    <img src="{html.escape(img_u, quote=True)}" alt="{html.escape(p_name)}"
+                                         loading="lazy" onerror="this.onerror=null;this.src='{html.escape(fb_svg, quote=True)}';" />
+                                </div>
+                                <div class="prod-title">{p_emj} {html.escape(p_name)}</div>
+                                <div class="prod-meta-row">
+                                    <span class="prod-price">{price_lbl}</span>
+                                    <span class="prod-weight">האנרגיה 77</span>
+                                </div>
+                                """,
+                                unsafe_allow_html=True,
+                            )
+                            b_add_col, b_var_col = st.columns([1.4, 1.1])
+                            with b_add_col:
+                                st.button(
+                                    "+1 ⚡" if in_c else "הוסף ⚡",
+                                    key=f"q_add_{cat_name}_{idx}_{p_name}",
+                                    type="primary",
+                                    on_click=add_product_to_list,
+                                    kwargs={
+                                        "name": p_name,
+                                        "emoji": p_emj,
+                                        "shufersal_code": matched_code,
+                                        "image_url": img_u if img_u.startswith("https://") else "",
+                                    },
+                                    use_container_width=True,
+                                )
+                            with b_var_col:
+                                target_fam = map_office_item_to_family_id(p_name, cat_name)
+                                head_word = p_name.split(" ")[0]
+                                if st.button(
+                                    "כל הסוגים 🔍",
+                                    key=f"q_var_{cat_name}_{idx}_{p_name}",
+                                    type="secondary",
+                                    use_container_width=True,
+                                ):
+                                    st.session_state["dialog_added_count"] = 0
+                                    open_visual_shelf_modal(target_fam, preset_search=head_word)
+
+with tab_smart_deals:
+    insights = compute_smart_insights(db_data)
+    if insights["restock_suggestions"]:
+        st.markdown("#### 🔄 מוצרים שהצוות מזמין קבוע ואינם כרגע בעגלה:")
+        sug_cols = st.columns(min(4, max(2, len(insights["restock_suggestions"]))))
+        for s_idx, sug in enumerate(insights["restock_suggestions"]):
+            em = sug.get("emoji", "⚡")
+            m_info = match_product_in_branch(sug["name"], shufersal_index)
+            best_m = m_info.get("best_match")
+            img_u, _ = get_product_image_fast(
+                code=(best_m or {}).get("code", ""),
+                name=sug["name"],
+                emoji=em,
+            )
+            fb_svg = build_svg_placeholder_data_uri(em, sug["name"])
+            with sug_cols[s_idx % len(sug_cols)]:
+                with st.container(border=True):
+                    st.markdown(
+                        f"""
+                        <div class="prod-stage" style="height:105px;">
+                            <img src="{html.escape(img_u, quote=True)}" style="max-height:88px;"
+                                 onerror="this.onerror=null;this.src='{html.escape(fb_svg, quote=True)}';" />
+                        </div>
+                        <div class="prod-title">{em} {html.escape(sug['name'])}</div>
+                        <div style="font-size:0.76rem; color:#64748b; margin-bottom:6px;">הוזמן {sug['count']} פעמים בצוות</div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    st.button(
+                        "השלם לעגלה ⚡",
+                        key=f"restock_{s_idx}_{sug['name']}",
+                        type="primary",
+                        on_click=add_product_to_list,
+                        args=(sug["name"], em),
+                        use_container_width=True,
+                    )
+        st.divider()
+
+    st.markdown("#### 🔥 מבצעים בולטים עכשיו בשופרסל אקספרס האנרגיה 77:")
+    promo_showcase: list[dict[str, Any]] = []
+    seen_promo_codes: set[str] = set()
+    for fid in ("yogurt", "cheese", "soft_drinks", "coffee_tea", "salty_snacks", "sweets_bars"):
+        res_p = browse_family_inventory(fid, shufersal_index, only_promos=True, sort_by="recommended")
+        for it in res_p["items"][:3]:
+            if it["code"] not in seen_promo_codes:
+                seen_promo_codes.add(it["code"])
+                promo_showcase.append(it)
+    if promo_showcase:
+        render_visual_product_grid(
+            products=promo_showcase[:12],
+            key_prefix="hot_promos",
+            context_query="מבצע יוגורט קפה חטיפים",
+            cols_count=4,
+            inside_dialog=False,
+        )
+    else:
+        st.info("לחצו על 'סנכרן עכשיו משופרסל' בתיבת המלאי למטה כדי לטעון את המבצעים היומיים החיים של סניף 90.")
+
+    if insights["top_favorites"]:
+        st.markdown("#### 🏆 מצעד המבוקשים של צוות CaPow:")
+        st.markdown("  •  ".join(f"**{f['name']}** ({f['count']} הזמנות)" for f in insights["top_favorites"]))
+
+st.divider()
+
+# --- אזור עגלת הקניות הוויזואלית + מצב קניין בסופר ---
+c_hdr1, c_hdr2 = st.columns([2.6, 1.4])
+with c_hdr1:
+    st.markdown("### 🛒 עגלת הקניות החכמה ומצב קניין בסופר")
+with c_hdr2:
+    group_by_aisle = st.toggle("🧭 סידור לפי מחלקות בסופר (מצב קניין)", value=True)
+
+if enriched_cart:
+    # אופטימיזציית מבצעי כמות בסניף האנרגיה 77!
+    deal_tips = analyze_cart_deals(enriched_cart)
+    for t_idx, tip in enumerate(deal_tips[:3]):
+        d_c1, d_c2 = st.columns([4, 1.2])
+        with d_c1:
+            st.info(f"💡 **אופטימיזציית מבצע בסניף האנרגיה 77 — {tip['item_name']}:** {tip['message']}")
+        with d_c2:
+            st.write("")
+            st.button(
+                f"הוסף +{tip['need_more']} למבצע ⚡",
+                key=f"deal_boost_{t_idx}_{tip['cart_idx']}",
+                type="primary",
+                on_click=adjust_cart_item_qty,
+                args=(enriched_cart[tip["cart_idx"]]["_orig_idx"], tip["need_more"]),
+                use_container_width=True,
+            )
+
+    if missing_in_branch_count > 0:
+        st.warning(
+            f"⚠️ **{missing_in_branch_count}** פריטים לא זוהו במלאי הישיר של סניף האנרגיה 77 — מוצגות חלופות זמינות מתחת לפריט."
+        )
+
+    # סרגל כלים לקניין: הורדת אקסל, הודעת וואטסאפ מעוצבת
+    tool_c1, tool_c2 = st.columns(2)
+    with tool_c1:
+        cart_xlsx_bytes = build_cart_excel_bytes(
+            enriched_cart,
+            store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
+        )
+        st.download_button(
+            "📥 הורד רשימת קניות לאקסל (.xlsx)",
+            data=cart_xlsx_bytes,
+            file_name=f"capow_shopping_list_{now_ist_str('%Y%m%d')}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True,
+        )
+    with tool_c2:
+        with st.popover("📲 העתק רשימה מוכנה לוואטסאפ / Slack", use_container_width=True):
+            wa_text = format_whatsapp_summary(
+                enriched_cart,
+                total_estimated=estimated_total_nis,
+                store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
+            )
+            st.code(wa_text, language="markdown")
+
+    # הצגת פריטי העגלה עם תמונות ממוזערות וכפתורי +/- נוחים
+    st.caption("טיפ לקניין: סמנו ב-V את המוצרים שכבר אספתם לעגלה בסופר, והזינו סיסמת קניין למטה לעדכון הרשימה.")
+
+    checked_by_orig_idx: dict[int, bool] = {}
+
+    aisle_buckets: list[tuple[str, list[dict[str, Any]]]] = []
+    if group_by_aisle:
+        grouped_dict: dict[str, list[dict[str, Any]]] = {}
+        for row in enriched_cart:
+            grouped_dict.setdefault(row["aisle"], []).append(row)
+        aisle_buckets = list(grouped_dict.items())
+    else:
+        aisle_buckets = [("📋 כל המוצרים ברשימה", enriched_cart)]
+
+    for aisle_name, rows in aisle_buckets:
+        st.markdown(f"##### {aisle_name}")
+        for prod in rows:
+            orig_i = prod["_orig_idx"]
+            fb_thumb = build_svg_placeholder_data_uri(prod.get("emoji", "🛒"), "")
+            safe_thumb = html.escape(prod["thumb_url"], quote=True)
+            safe_fb_thumb = html.escape(fb_thumb, quote=True)
+
+            with st.container(border=True):
+                r_chk, r_card, r_ctrl = st.columns([0.45, 3.6, 1.15])
+                with r_chk:
+                    st.write("")
+                    checked_by_orig_idx[orig_i] = st.checkbox(
+                        "נאסף",
+                        key=f"buyer_chk_{orig_i}",
+                        label_visibility="collapsed",
+                    )
+                with r_card:
+                    urgent_badge = (
+                        '<span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:6px;font-size:0.74rem;font-weight:800;margin-left:6px;">🚨 דחוף</span>'
+                        if prod.get("urgent")
+                        else ""
+                    )
+                    reqs = prod.get("requesters") or []
+                    req_html = (
+                        f' • <span style="color:#1d4ed8;font-weight:700;">👤 ביקשו: {html.escape(", ".join(reqs))}</span>'
+                        if reqs
+                        else (f' • 🔥 {prod["votes"]} ביקשו' if prod.get("votes", 1) > 1 else "")
+                    )
+                    price_html = (
+                        f'<span style="color:#0052D4;font-weight:800;">₪{prod["line_total"]:.2f}</span> '
+                        f'<span style="color:#64748b;font-size:0.78rem;">(₪{prod["unit_price"]:.2f} ליח\')</span>'
+                        if prod.get("unit_price")
+                        else '<span style="color:#64748b;font-size:0.78rem;">ללא תמחור</span>'
+                    )
+                    promo_sub = (
+                        f' • <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:6px;font-weight:700;">🏷️ {html.escape(prod["promo_text"])}</span>'
+                        if prod.get("promo_text")
+                        else ""
+                    )
+                    alt_sub = ""
+                    if prod.get("in_stock") is False and prod.get("alternatives"):
+                        alts_str = ", ".join(f"{a['name']} (₪{a['price']:.2f})" for a in prod["alternatives"][:2])
+                        alt_sub = f'<div style="font-size:0.76rem;color:#b45309;margin-top:2px;">⚠️ חלופות זמינות בסניף: {html.escape(alts_str)}</div>'
+
+                    st.markdown(
+                        f"""
+                        <div class="cart-row-flex">
+                            <div class="cart-thumb">
+                                <img src="{safe_thumb}" alt=""
+                                     onerror="this.onerror=null;this.src='{safe_fb_thumb}';" />
+                            </div>
+                            <div style="flex:1;">
+                                <div style="font-size:1rem;font-weight:800;color:#0f172a;">
+                                    {urgent_badge}{html.escape(prod['item'])} <span style="color:#2563eb;">×{prod['qty']}</span>
+                                </div>
+                                <div style="font-size:0.81rem;color:#475569;margin-top:2px;">
+                                    {price_html}{promo_sub}{req_html} • 📅 {html.escape(prod.get('date', ''))}
+                                </div>
+                                {alt_sub}
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                with r_ctrl:
+                    st.write("")
+                    m_col, p_col = st.columns(2)
+                    with m_col:
+                        st.button(
+                            "➖",
+                            key=f"dec_c_{orig_i}",
+                            type="secondary",
+                            on_click=adjust_cart_item_qty,
+                            args=(orig_i, -1),
+                            use_container_width=True,
+                        )
+                    with p_col:
+                        st.button(
+                            "➕",
+                            key=f"inc_c_{orig_i}",
+                            type="secondary",
+                            on_click=adjust_cart_item_qty,
+                            args=(orig_i, 1),
+                            use_container_width=True,
+                        )
+
+    # פס התקדמות קניין + אישור מחיקת פריטים שנאספו
+    checked_count = sum(1 for v in checked_by_orig_idx.values() if v)
+    if checked_count > 0:
+        st.progress(
+            checked_count / max(1, len(enriched_cart)),
+            text=f"🛍️ נאספו {checked_count} מתוך {len(enriched_cart)} שורות מוצרים!",
+        )
+
+    with st.container(border=True):
+        b_col1, b_col2 = st.columns([2.2, 1.4])
+        with b_col1:
+            buyer_password_input = st.text_input(
+                "🔐 סיסמת קניין (לסיום קנייה והסרת המוצרים שסומנו ב-V):",
+                type="password",
+                key="buyer_pwd_input",
+            )
+        with b_col2:
+            st.write("")
+            st.write("")
+            if st.button("עדכן עגלה (הסר מה שסומן ב-V) 🧹", type="primary", use_container_width=True):
+                if buyer_password_input == BUYER_PASSWORD:
+                    remaining_items = []
+                    bought_records = []
+                    bought_ts = now_ist_str("%d/%m/%Y %H:%M")
+
+                    for orig_idx, raw_prod in enumerate(shopping_list):
+                        if checked_by_orig_idx.get(orig_idx, False):
+                            bought_records.append(
+                                {
+                                    "item": raw_prod.get("item", ""),
+                                    "base_name": raw_prod.get("base_name", ""),
+                                    "emoji": raw_prod.get("emoji", "📦"),
+                                    "qty": raw_prod.get("qty", 1),
+                                    "bought_at": bought_ts,
+                                }
+                            )
+                        else:
+                            remaining_items.append(raw_prod)
+
+                    db_data["shopping_list"] = remaining_items
+                    db_data.setdefault("purchase_history", []).extend(bought_records)
+                    ok, save_msg = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                    if ok:
+                        st.session_state["pending_toast"] = (
+                            f"העגלה עודכנה! ({len(bought_records)} מוצרים נאספו למקרר) ⚡",
+                            "✅",
+                        )
+                        st.rerun()
+                    else:
+                        st.error(f"שגיאה בעדכון: {save_msg}")
+                elif buyer_password_input == "":
+                    st.warning("נא להזין סיסמת קניין כדי לעדכן את הרשימה.")
+                else:
+                    st.error("סיסמת קניין שגויה!")
+else:
+    st.info("✨ העגלה ריקה כרגע — הרובוטים והצוות של CaPow ב-100% אנרגיה! לחצו על כל מחלקה למעלה כדי לבחור מוצרים עם תמונות.")
+
+st.divider()
+
+# --- תיבת סנכרון ואקסל מלא של שופרסל רחוב האנרגיה 77 ---
+with st.expander("🏪 סנכרון מלאי והורדת קובץ אקסל — שופרסל אקספרס רחוב האנרגיה 77 (סניף 90)", expanded=False):
     if shufersal_catalog:
         st.markdown(
             f"**סניף מחובר:** `{shufersal_catalog.get('store_name', DEFAULT_STORE_NAME)}` (קוד סניף `{shufersal_catalog.get('store_id', 90)}`)  \n"
-            f"**עדכון אוטומטי:** מדי בוקר בשעה **06:00** (שעון ישראל) מתוך מאגר שקיפות המחירים הרשמי של שופרסל (`PriceFull` + `PromoFull`).  \n"
-            f"**סנכרון אחרון:** `{shufersal_catalog.get('synced_at_ist', '')}` | **מוצרים פעילים בסניף:** `{shufersal_catalog.get('total_items', 0):,}` | **מוצרים במבצע:** `{shufersal_catalog.get('items_on_promo', 0):,}`"
-        )
-        st.caption(
-            "💡 הנתונים משקפים את קטלוג המוצרים הפעיל, הברקודים, המחירים והמבצעים המפורסמים לסניף האנרגיה 77."
+            f"**עדכון אוטומטי:** מדי בוקר ב-**06:00** (שעון ישראל) מתוך מאגר השקיפות הרשמי של שופרסל (`PriceFull` + `PromoFull` + תמונות אונליין).  \n"
+            f"**סנכרון אחרון:** `{shufersal_catalog.get('synced_at_ist', '')}` | **מוצרים פעילים:** `{shufersal_catalog.get('total_items', 0):,}` | **במבצע:** `{shufersal_catalog.get('items_on_promo', 0):,}`"
         )
     else:
-        st.warning("קובץ הסניף טרם הורד בשרת זה. לחצו על 'סנכרן עכשיו משופרסל' כדי למשוך את הנתונים החיים.")
+        st.warning("קטלוג הסניף המלא טרם נשמר בשרת זה — לחצו על 'סנכרן עכשיו משופרסל' למשיכת כל ~3,072 המוצרים החיים של סניף 90.")
 
     b_sync_col, b_xlsx_col = st.columns(2)
     with b_sync_col:
-        if st.button("🔄 סנכרן עכשיו משופרסל (האנרגיה 77)", use_container_width=True):
-            with st.spinner("מושך קובץ PriceFull ו-PromoFull עדכני מסניף 90 (האנרגיה 77)..."):
+        if st.button("🔄 סנכרן עכשיו משופרסל (האנרגיה 77)", type="primary", use_container_width=True):
+            with st.spinner("מושך קובץ PriceFull, PromoFull ותמונות מוצרים מסניף 90 (האנרגיה 77)..."):
                 try:
                     updated = sync_branch_catalog(
                         store_id=DEFAULT_STORE_ID,
@@ -465,428 +1550,115 @@ with st.expander("🏪 מצב מלאי וקובץ אקסל — שופרסל אק
                         use_container_width=True,
                     )
 
-st.divider()
+# --- ממשק מנהל + פוסטר QR להדפסה על דלת המקרר ---
+with st.expander("⚙️ ממשק מנהל, עריכת קטלוג ופוסטר QR לדלת המקרר"):
+    adm_tab_qr, adm_tab_edit = st.tabs(["📱 פוסטר QR לדלת המקרר במשרד", "🔐 עריכת קטלוג קבועים (מנהל)"])
 
-# --- 1. הגדרת אפשרויות הוספה מהירה (הערה, כמות, דחיפות) ---
-st.markdown("### 1. מה חסר במקרר או במזווה? 👇")
+    with adm_tab_qr:
+        app_url = "https://capow-fridge.streamlit.app/"
+        qr_img_src = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data={urllib.parse.quote(app_url)}"
+        st.markdown(
+            f"""
+            <div style="background:linear-gradient(135deg,#0f2c59,#0052D4);color:white;border-radius:20px;padding:24px;text-align:center;max-width:440px;margin:0 auto;">
+                <div style="font-size:1.5rem;font-weight:900;margin-bottom:6px;">נגמר החלב או היוגורט? ⚡</div>
+                <div style="font-size:0.95rem;color:#dbeafe;margin-bottom:16px;">סרקו מהטלפון מול המקרר ובחרו בדיוק את המוצר והמותג שבא לכם!</div>
+                <div style="background:white;display:inline-block;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.2);">
+                    <img src="{qr_img_src}" alt="QR Code" width="190" height="190" />
+                </div>
+                <div style="font-size:0.82rem;color:#bfdbfe;margin-top:12px;direction:ltr;">capow-fridge.streamlit.app</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.caption("💡 טיפ: אפשר לצלם מסך או להדפיס ולהצמיד עם מגנט לדלת המקרר ב-CaPow!")
 
-opt_c1, opt_c2, opt_c3 = st.columns([3, 1, 1.3])
-with opt_c1:
-    st.text_input(
-        "✍️ הערה מיוחדת (או פירוט למוצר 'אחר'):",
-        key="user_note",
-        placeholder="למשל: 'ללא לקטוז', '3 מארזים', או שם מוצר עבור 'אחר'...",
-    )
-with opt_c2:
-    st.number_input("כמות:", min_value=1, max_value=20, step=1, key="add_qty")
-with opt_c3:
-    st.write("")
-    st.checkbox("🚨 נגמר לגמרי! (דחוף)", key="add_urgent")
-
-# --- שלוש לשוניות חכמות להוספת מוצרים ---
-mode_catalog, mode_shufersal, mode_smart = st.tabs(
-    [
-        "⚡ קטלוג המשרד המהיר",
-        "🔍 חיפוש במלאי שופרסל האנרגיה 77",
-        "🧠 השלמה חכמה ומועדפים",
-    ]
-)
-
-with mode_catalog:
-    quick_filter = st.text_input(
-        "🔎 סינון מהיר בקטלוג המשרד:",
-        placeholder="הקלידו שם מוצר לסינון מהיר (למשל: חלב, קפה, לחם)...",
-        key="catalog_quick_filter",
-    ).strip()
-
-    if quick_filter:
-        # הצגת כל המוצרים התואמים מכל הקטגוריות יחד
-        filtered_hits: list[tuple[str, dict[str, str]]] = []
-        norm_qf = normalize_hebrew(quick_filter)
-        for c_name, c_items in CATEGORIES.items():
-            for it in c_items:
-                if it["name"] != "אחר" and norm_qf in normalize_hebrew(it["name"]):
-                    filtered_hits.append((c_name, it))
-
-        if not filtered_hits:
-            st.info(f"לא נמצא '{quick_filter}' בקטלוג הקבוע. חפשו בלשונית '🔍 חיפוש במלאי שופרסל האנרגיה 77' או הוסיפו דרך 'אחר'!")
-        else:
-            cols = st.columns(3)
-            for idx, (c_name, item) in enumerate(filtered_hits):
-                with cols[idx % 3]:
-                    with st.container(border=True):
-                        m_info = match_product_in_branch(item["name"], shufersal_index)
-                        best_m = m_info.get("best_match")
-                        in_c = cart_qty_by_norm.get(normalize_hebrew(item["name"]), 0)
-                        badge_html = ""
-                        if in_c:
-                            badge_html += f'<div class="in-cart-pill">בעגלה ×{in_c}</div> '
-                        if best_m:
-                            badge_html += f'<div class="stock-ok">🟢 ₪{best_m["price"]:.2f} בסניף</div>'
-                        elif m_info.get("in_stock") is False:
-                            badge_html += '<div class="stock-miss">🟠 חסר בסניף 90</div>'
-
-                        st.markdown(
-                            f"<div style='text-align:center; font-size:1.08rem; font-weight:700;'>{item['emoji']} {item['name']}</div>"
-                            f"<div style='text-align:center; min-height:28px;'>{badge_html}</div>",
-                            unsafe_allow_html=True,
-                        )
-                        btn_lbl = "הוסף עוד +1 ⚡" if in_c else "הוסף ➕"
-                        st.button(
-                            btn_lbl,
-                            key=f"flt_btn_{idx}_{c_name}_{item['name']}",
-                            on_click=add_product_to_list,
-                            args=(item["name"], item["emoji"]),
-                            use_container_width=True,
-                        )
-    else:
-        cat_tabs = st.tabs(list(CATEGORIES.keys()))
-        for tab, (cat_name, items) in zip(cat_tabs, CATEGORIES.items()):
-            with tab:
-                cols = st.columns(3)
-                for idx, item in enumerate(items):
-                    with cols[idx % 3]:
-                        with st.container(border=True):
-                            in_c = cart_qty_by_norm.get(normalize_hebrew(item["name"]), 0)
-                            badge_html = ""
-                            if item["name"] != "אחר":
-                                if in_c:
-                                    badge_html += f'<div class="in-cart-pill">בעגלה ×{in_c}</div> '
-                                m_info = match_product_in_branch(item["name"], shufersal_index)
-                                best_m = m_info.get("best_match")
-                                if best_m:
-                                    badge_html += f'<div class="stock-ok">🟢 ₪{best_m["price"]:.2f}</div>'
-                                    if best_m.get("promos"):
-                                        badge_html += ' <div class="promo-pill">🏷️ מבצע</div>'
-                                elif m_info.get("in_stock") is False:
-                                    badge_html += '<div class="stock-miss">🟠 לא בסניף 90</div>'
-                            else:
-                                badge_html = '<div style="font-size:0.76rem; color:#6b7280;">הקלידו פירוט למעלה</div>'
-
-                            st.markdown(
-                                f"<div style='text-align:center; font-size:1.08rem; font-weight:700;'>{item['emoji']} {item['name']}</div>"
-                                f"<div style='text-align:center; min-height:30px; margin-bottom:6px;'>{badge_html}</div>",
-                                unsafe_allow_html=True,
-                            )
-                            btn_lbl = "הוסף עוד +1 ⚡" if in_c else "הוסף ➕"
-                            st.button(
-                                btn_lbl,
-                                key=f"btn_{cat_name}_{idx}_{item['name']}",
-                                on_click=add_product_to_list,
-                                args=(item["name"], item["emoji"]),
-                                use_container_width=True,
-                            )
-
-with mode_shufersal:
-    st.markdown("#### 🏪 חיפוש ישיר בכל מוצרי שופרסל אקספרס — רחוב האנרגיה 77")
-    if not shufersal_index:
-        st.info("לחצו למעלה על '🔄 סנכרן עכשיו משופרסל' כדי לטעון את קטלוג הסניף.")
-    else:
-        s_col1, s_col2 = st.columns([3, 1.3])
-        with s_col1:
-            shuf_q = st.text_input(
-                "חפשו כל מוצר, מותג או ברקוד בסניף האנרגיה 77:",
-                placeholder="למשל: אלפרו, קוטג, טחינה, נספרסו, חטיף חלבון, פסטרמה...",
-                key="shuf_direct_search",
+    with adm_tab_edit:
+        admin_pwd = st.text_input("סיסמת מנהל:", type="password", key="admin_password_input")
+        if admin_pwd == ADMIN_PASSWORD:
+            st.success("גישת מנהל אושרה!")
+            tab_add_cat, tab_edit_prod, tab_restore = st.tabs(
+                ["📁 ניהול קטגוריות", "📦 ניהול מוצרים בקטגוריה", "🔄 איפוס ושחזור קטלוג"]
             )
-        with s_col2:
-            st.write("")
-            only_promos_chk = st.checkbox("🏷️ רק מוצרים במבצע", key="shuf_only_promos")
 
-        results = search_branch_products(shuf_q, shufersal_index, only_promos=only_promos_chk, limit=24)
-        if not shuf_q.strip() and not only_promos_chk:
-            st.caption("💡 הקלידו מילת חיפוש או סמנו 'רק מוצרים במבצע' כדי לראות מה זמין בסניף מתחת למשרד.")
-        elif not results:
-            st.warning("לא נמצאו מוצרים תואמים בקטלוג של סניף שופרסל האנרגיה 77 — ייתכן שהמוצר אינו נמכר בסניף האקספרס הזה.")
-        else:
-            st.caption(f"נמצאו {len(results)} תוצאות מובילות בסניף האנרגיה 77:")
-            for r_idx, prod in enumerate(results):
-                with st.container(border=True):
-                    rc1, rc2 = st.columns([3.5, 1.3])
-                    with rc1:
-                        brand_txt = f" | {prod['manufacturer']}" if prod.get("manufacturer") else ""
-                        size_txt = f" ({prod['quantity']} {prod['unit_qty']})".strip() if prod.get("quantity") else ""
-                        st.markdown(f"**🛒 {prod['name']}**{size_txt}{brand_txt}")
-                        sub_line = f"💰 **₪{prod['price']:.2f}**  •  ברקוד: `{prod['code']}`"
-                        if prod.get("promos"):
-                            sub_line += f"  •  🏷️ **{prod['promos'][0]}**"
-                        st.caption(sub_line)
-                    with rc2:
-                        st.button(
-                            "הוסף לעגלה ➕",
-                            key=f"add_shuf_{r_idx}_{prod['code']}",
-                            on_click=add_product_to_list,
-                            kwargs={
-                                "name": prod["name"],
-                                "emoji": "🛒",
-                                "shufersal_code": prod["code"],
-                                "custom_price": prod["price"],
-                            },
-                            use_container_width=True,
-                        )
-
-with mode_smart:
-    insights = compute_smart_insights(db_data)
-    st.markdown("#### 🧠 המלצות השלמה חכמות ומוצרים מבוקשים ב-CaPow")
-
-    if insights["restock_suggestions"]:
-        st.markdown("**🔄 מוצרים שהצוות מזמין בתדירות גבוהה ואינם כרגע בעגלה:**")
-        s_cols = st.columns(min(3, len(insights["restock_suggestions"])))
-        for s_idx, sug in enumerate(insights["restock_suggestions"]):
-            with s_cols[s_idx % len(s_cols)]:
-                with st.container(border=True):
-                    em = sug.get("emoji", "⚡")
-                    st.markdown(f"**{em} {sug['name']}**")
-                    st.caption(f"הוזמן {sug['count']} פעמים")
-                    st.button(
-                        "הוסף להשלמה ➕",
-                        key=f"sug_btn_{s_idx}_{sug['name']}",
-                        on_click=add_product_to_list,
-                        args=(sug["name"], em),
-                        use_container_width=True,
-                    )
-    else:
-        st.info("ככל שהצוות והקניין ישתמשו במערכת, המנוע החכם ילמד אילו מוצרים נגמרים קבוע ויציע להשלים אותם בלחיצה אחת!")
-
-    if insights["top_favorites"]:
-        st.markdown("**🏆 המוצרים המבוקשים ביותר במשרד:**")
-        fav_text = "  •  ".join(f"**{f['name']}** ({f['count']})" for f in insights["top_favorites"])
-        st.markdown(fav_text)
-
-st.divider()
-
-# --- אזור רשימת הקניות הנוכחית ומצב קניין חכם ---
-cart_hdr_c1, cart_hdr_c2 = st.columns([2.4, 1.6])
-with cart_hdr_c1:
-    st.subheader("רשימת הקניות הנוכחית 🛒")
-with cart_hdr_c2:
-    group_by_aisle = st.toggle("🧭 מצב קניין (לפי מחלקות בסופר)", value=True)
-
-if enriched_cart:
-    if missing_in_branch_count > 0:
-        st.warning(
-            f"⚠️ שימו לב: **{missing_in_branch_count}** מהמוצרים ברשימה לא נמצאו בקטלוג של **שופרסל אקספרס האנרגיה 77** — הוצגו עבורם חלופות זמינות בסניף מתחת לכל פריט."
-        )
-
-    # כפתורי ייצוא ושיתוף מהיר לקניין
-    exp_c1, exp_c2 = st.columns(2)
-    with exp_c1:
-        cart_xlsx_bytes = build_cart_excel_bytes(
-            enriched_cart,
-            store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
-        )
-        st.download_button(
-            "📥 הורד רשימת קניות לאקסל (.xlsx)",
-            data=cart_xlsx_bytes,
-            file_name=f"capow_shopping_list_{now_ist_str('%Y%m%d')}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
-        )
-    with exp_c2:
-        with st.popover("📲 טקסט מוכן לוואטסאפ / Slack", use_container_width=True):
-            wa_text = format_whatsapp_summary(
-                enriched_cart,
-                total_estimated=estimated_total_nis,
-                store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
-            )
-            st.code(wa_text, language="markdown")
-
-    with st.form("buyer_cart_form"):
-        st.markdown("**סמנו ב-V את המוצרים שקניתם/אספתם:** (מה שלא יסומן יישאר בעגלה)")
-
-        checked_map: dict[int, bool] = {}
-
-        if group_by_aisle:
-            aisle_groups: dict[str, list[tuple[int, dict[str, Any]]]] = {}
-            for idx, item_row in enumerate(enriched_cart):
-                aisle_groups.setdefault(item_row["aisle"], []).append((idx, item_row))
-
-            for aisle_title, rows in aisle_groups.items():
-                st.markdown(f"##### {aisle_title}")
-                for idx, prod in rows:
-                    urgent_tag = "🚨 **[דחוף]** " if prod.get("urgent") else ""
-                    qty_tag = f" ×{prod['qty']}" if prod.get("qty", 1) > 1 else ""
-                    votes_tag = f" • 🔥 {prod['votes']} ביקשו" if prod.get("votes", 1) > 1 else ""
-                    price_tag = f" • 💰 ~₪{prod['line_total']:.2f}" if prod.get("unit_price") else ""
-                    label = f"{urgent_tag}{prod['item']}{qty_tag}{price_tag}{votes_tag} 📅 [{prod['date']}]"
-                    checked_map[idx] = st.checkbox(label, key=f"chk_prod_{idx}")
-
-                    if prod.get("in_stock") is True and prod.get("matched_name"):
-                        promo_str = f" | 🏷️ {prod['promo_text']}" if prod.get("promo_text") else ""
-                        st.caption(f"   ↳ ✅ בשופרסל האנרגיה 77: **{prod['matched_name']}** (₪{prod['unit_price']:.2f}{promo_str})")
-                    elif prod.get("in_stock") is False:
-                        alt_names = ", ".join(
-                            f"{a['name']} (₪{a['price']:.2f})" for a in prod.get("alternatives", [])[:2]
-                        )
-                        alt_hint = f" — חלופות זמינות בסניף: {alt_names}" if alt_names else ""
-                        st.caption(f"   ↳ ⚠️ לא נמצא בקטלוג סניף האנרגיה 77{alt_hint}")
-        else:
-            for idx, prod in enumerate(enriched_cart):
-                urgent_tag = "🚨 **[דחוף]** " if prod.get("urgent") else ""
-                qty_tag = f" ×{prod['qty']}" if prod.get("qty", 1) > 1 else ""
-                price_tag = f" • 💰 ~₪{prod['line_total']:.2f}" if prod.get("unit_price") else ""
-                label = f"{urgent_tag}{prod['item']}{qty_tag}{price_tag} 📅 [נוסף ב: {prod['date']}]"
-                checked_map[idx] = st.checkbox(label, key=f"chk_prod_flat_{idx}")
-
-        if estimated_total_nis > 0:
-            st.info(f"💰 **אומדן עלות כולל בסניף שופרסל האנרגיה 77:** כ-**₪{estimated_total_nis:.2f}**")
-
-        buyer_password_input = st.text_input(
-            "עדכון הרשימה דורש סיסמת קניין:",
-            type="password",
-            key="buyer_pwd_input",
-        )
-        submit_update = st.form_submit_button("עדכן עגלה (מחק את מה שסומן ב-V) 🗑️")
-
-        if submit_update:
-            if buyer_password_input == BUYER_PASSWORD:
-                remaining_items = []
-                bought_records = []
-                bought_ts = now_ist_str("%d/%m/%Y %H:%M")
-
-                for i, prod in enumerate(enriched_cart):
-                    clean_entry = {
-                        k: prod[k]
-                        for k in (
-                            "item",
-                            "base_name",
-                            "emoji",
-                            "note",
-                            "qty",
-                            "votes",
-                            "urgent",
-                            "date",
-                            "added_ts",
-                            "shufersal_code",
-                            "custom_price",
-                        )
-                        if k in prod
-                    }
-                    if checked_map.get(i, False):
-                        bought_records.append(
-                            {
-                                "item": clean_entry.get("item", ""),
-                                "base_name": clean_entry.get("base_name", ""),
-                                "emoji": clean_entry.get("emoji", "📦"),
-                                "qty": clean_entry.get("qty", 1),
-                                "bought_at": bought_ts,
-                            }
-                        )
-                    else:
-                        remaining_items.append(clean_entry)
-
-                db_data["shopping_list"] = remaining_items
-                db_data.setdefault("purchase_history", []).extend(bought_records)
-
-                ok, save_msg = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
-                if ok:
-                    st.session_state["pending_toast"] = (
-                        f"העגלה עודכנה! ({len(bought_records)} מוצרים נאספו) 🧹",
-                        "🗑️",
-                    )
-                    st.rerun()
-                else:
-                    st.error(f"שגיאה בעדכון: {save_msg}")
-            elif buyer_password_input == "":
-                st.warning("נא להזין סיסמת קניין כדי לעדכן את הרשימה.")
-            else:
-                st.error("סיסמה שגויה! הרשימה לא התעדכנה.")
-else:
-    st.info("אין חוסרים כרגע — הרובוטים והצוות ב-100% אנרגיה! 🤖⚡")
-
-st.divider()
-
-# --- ממשק מנהל: עריכת קטלוג וקטגוריות דינמיות ---
-with st.expander("⚙️ ממשק מנהל (ניהול ועריכת הקטלוג)"):
-    st.markdown("### הוספה, עריכה ושחזור של קטגוריות ומוצרים")
-    admin_pwd = st.text_input("סיסמת מנהל:", type="password", key="admin_password_input")
-
-    if admin_pwd == ADMIN_PASSWORD:
-        st.success("גישת מנהל אושרה!")
-        tab_add_cat, tab_edit_prod, tab_restore = st.tabs(
-            ["📁 ניהול קטגוריות", "📦 ניהול מוצרים בקטגוריה", "🔄 איפוס ושחזור קטלוג"]
-        )
-
-        with tab_add_cat:
-            new_cat_name = st.text_input(
-                "שם קטגוריה חדשה (כולל אמוג'י, למשל '🧼 מוצרי ניקיון'):",
-                key="new_cat_input",
-            )
-            if st.button("➕ הוסף קטגוריה"):
-                if new_cat_name and new_cat_name not in db_data["categories"]:
-                    db_data["categories"][new_cat_name] = [{"name": "אחר", "emoji": "❓"}]
-                    ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
-                    if ok:
-                        st.session_state["pending_toast"] = ("קטגוריה נוספה בהצלחה!", "✅")
-                        st.rerun()
-
-            st.markdown("---")
-            if db_data["categories"]:
-                cat_to_del = st.selectbox(
-                    "בחר קטגוריה למחיקה:",
-                    list(db_data["categories"].keys()),
-                    key="cat_del_sel",
+            with tab_add_cat:
+                new_cat_name = st.text_input(
+                    "שם קטגוריה חדשה (כולל אמוג'י, למשל '🧼 מוצרי ניקיון'):",
+                    key="new_cat_input",
                 )
-                if st.button("🗑️ מחק קטגוריה שלמה"):
-                    if len(db_data["categories"]) > 1:
-                        del db_data["categories"][cat_to_del]
+                if st.button("➕ הוסף קטגוריה", type="primary"):
+                    if new_cat_name and new_cat_name not in db_data["categories"]:
+                        db_data["categories"][new_cat_name] = [{"name": "אחר", "emoji": "❓"}]
                         ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
                         if ok:
-                            st.session_state["pending_toast"] = ("קטגוריה נמחקה!", "🗑️")
+                            st.session_state["pending_toast"] = ("קטגוריה נוספה בהצלחה!", "✅")
                             st.rerun()
-                    else:
-                        st.warning("לא ניתן למחוק את הקטגוריה האחרונה במערכת.")
 
-        with tab_edit_prod:
-            if db_data["categories"]:
-                cat_to_edit = st.selectbox(
-                    "בחר קטגוריה לעריכה:",
-                    list(db_data["categories"].keys()),
-                    key="cat_edit_sel",
-                )
-                if cat_to_edit:
-                    st.markdown("**➕ הוספת מוצר חדש לקטגוריה:**")
-                    c_name, c_emj, c_btn = st.columns([3, 1, 1.2])
-                    new_p_name = c_name.text_input("שם המוצר:", key=f"p_name_{cat_to_edit}").strip()
-                    new_p_emoji = c_emj.text_input("אמוג'י:", key=f"p_emj_{cat_to_edit}").strip()
-
-                    if c_btn.button("הוסף מוצר"):
-                        if new_p_name:
-                            new_item = {"name": new_p_name, "emoji": new_p_emoji or "📦"}
-                            cat_list = db_data["categories"][cat_to_edit]
-                            # שמירה על 'אחר' אחרון ברשימה בצורה בטוחה
-                            if cat_list and cat_list[-1].get("name") == "אחר":
-                                cat_list.insert(len(cat_list) - 1, new_item)
-                            else:
-                                cat_list.append(new_item)
+                st.markdown("---")
+                if db_data["categories"]:
+                    cat_to_del = st.selectbox(
+                        "בחר קטגוריה למחיקה:",
+                        list(db_data["categories"].keys()),
+                        key="cat_del_sel",
+                    )
+                    if st.button("🗑️ מחק קטגוריה שלמה", type="secondary"):
+                        if len(db_data["categories"]) > 1:
+                            del db_data["categories"][cat_to_del]
                             ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
                             if ok:
-                                st.session_state["pending_toast"] = ("מוצר חדש נוסף לקטגוריה!", "✅")
-                                st.rerun()
-
-                    st.markdown("---")
-                    st.markdown("**🗑️ מוצרים קיימים בקטגוריה:**")
-                    for p_idx, p in enumerate(db_data["categories"][cat_to_edit]):
-                        col1, col2 = st.columns([4, 1])
-                        col1.markdown(f"{p['emoji']} {p['name']}")
-                        if p["name"] != "אחר":
-                            if col2.button("🗑️", key=f"del_{cat_to_edit}_{p_idx}_{p['name']}"):
-                                db_data["categories"][cat_to_edit].pop(p_idx)
-                                save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                                st.session_state["pending_toast"] = ("קטגוריה נמחקה!", "🗑️")
                                 st.rerun()
                         else:
-                            col2.markdown("🔒 **קבוע**")
+                            st.warning("לא ניתן למחוק את הקטגוריה האחרונה במערכת.")
 
-        with tab_restore:
-            st.markdown("אם תרצו להחזיר את כל קטגוריות ומוצרי ברירת המחדל של משרדי CaPow:")
-            if st.button("🔄 שחזר קטלוג ברירת מחדל מלא של CaPow"):
-                db_data["categories"] = copy.deepcopy(DEFAULT_CATEGORIES)
-                ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
-                if ok:
-                    st.session_state["pending_toast"] = ("קטלוג ברירת המחדל שוחזר בהצלחה!", "✅")
-                    st.rerun()
-    elif admin_pwd != "":
-        st.error("סיסמת מנהל שגויה.")
+            with tab_edit_prod:
+                if db_data["categories"]:
+                    cat_to_edit = st.selectbox(
+                        "בחר קטגוריה לעריכה:",
+                        list(db_data["categories"].keys()),
+                        key="cat_edit_sel",
+                    )
+                    if cat_to_edit:
+                        st.markdown("**➕ הוספת מוצר חדש לקטגוריה:**")
+                        c_name, c_emj, c_btn = st.columns([3, 1, 1.2])
+                        new_p_name = c_name.text_input("שם המוצר:", key=f"p_name_{cat_to_edit}").strip()
+                        new_p_emoji = c_emj.text_input("אמוג'י:", key=f"p_emj_{cat_to_edit}").strip()
+
+                        if c_btn.button("הוסף מוצר", type="primary"):
+                            if new_p_name:
+                                new_item = {"name": new_p_name, "emoji": new_p_emoji or "📦"}
+                                cat_list = db_data["categories"][cat_to_edit]
+                                if cat_list and cat_list[-1].get("name") == "אחר":
+                                    cat_list.insert(len(cat_list) - 1, new_item)
+                                else:
+                                    cat_list.append(new_item)
+                                ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                                if ok:
+                                    st.session_state["pending_toast"] = ("מוצר חדש נוסף לקטגוריה!", "✅")
+                                    st.rerun()
+
+                        st.markdown("---")
+                        st.markdown("**🗑️ מוצרים קיימים בקטגוריה:**")
+                        for p_idx, p in enumerate(db_data["categories"][cat_to_edit]):
+                            col1, col2 = st.columns([4, 1])
+                            col1.markdown(f"{p['emoji']} {p['name']}")
+                            if p["name"] != "אחר":
+                                if col2.button("🗑️", key=f"del_{cat_to_edit}_{p_idx}_{p['name']}", type="secondary"):
+                                    db_data["categories"][cat_to_edit].pop(p_idx)
+                                    save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                                    st.rerun()
+                            else:
+                                col2.markdown("🔒 **קבוע**")
+
+            with tab_restore:
+                st.markdown("שחזור כל קטגוריות ומוצרי ברירת המחדל של משרדי CaPow:")
+                if st.button("🔄 שחזר קטלוג ברירת מחדל מלא של CaPow", type="secondary"):
+                    db_data["categories"] = copy.deepcopy(DEFAULT_CATEGORIES)
+                    ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                    if ok:
+                        st.session_state["pending_toast"] = ("קטלוג ברירת המחדל שוחזר בהצלחה!", "✅")
+                        st.rerun()
+        elif admin_pwd != "":
+            st.error("סיסמת מנהל שגויה.")
 
 # --- אבחון שרת, אחסון ולוגים ---
 with st.expander("🩺 אבחון שרת, סנכרון ענן ולוגים (למפתחים)"):
@@ -903,7 +1675,7 @@ with st.expander("🩺 אבחון שרת, סנכרון ענן ולוגים (למ
 
     d_c1, d_c2 = st.columns(2)
     with d_c1:
-        if st.button("🔌 בדיקת שמירה ורענון מהענן", use_container_width=True):
+        if st.button("🔌 בדיקת שמירה ורענון מהענן", type="secondary", use_container_width=True):
             refreshed = load_all_data(
                 api_key=JSONBIN_API_KEY,
                 bin_id=JSONBIN_BIN_ID,
@@ -919,4 +1691,4 @@ with st.expander("🩺 אבחון שרת, סנכרון ענן ולוגים (למ
 
     logs_txt = read_logs()
     if logs_txt:
-        st.text_area("📋 לוגים אחרונים של המערכת:", logs_txt, height=150, disabled=True)
+        st.text_area("📋 לוגים אחרונים של המערכת:", logs_txt, height=140, disabled=True)

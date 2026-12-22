@@ -1,6 +1,6 @@
 """
-Smart Matching, Cart Pricing, Aisle Routing & Restock Insights Engine
-for CaPow Smart Fridge + Shufersal HaEnergia 77 (Branch 90).
+Smart Taxonomy, Brand Grouping, Fuzzy Matching, Promo Optimizer & Export Engine
+for CaPow Smart Fridge v3.0 + Shufersal HaEnergia 77 (Branch 90).
 """
 
 from __future__ import annotations
@@ -10,65 +10,438 @@ import io
 import re
 from typing import Any
 
+from shufersal_images_seed import SEED_PRODUCTS
+
 # Domain synonym & brand expansion map tailored to Israeli supermarket XML naming
 SYNONYM_EXPANSIONS: dict[str, list[str]] = {
-    "חלב רגיל 3%": ["חלב תנובה 3%", "חלב טרי 3%", "חלב 3% קרטון"],
+    "חלב רגיל 3%": ["חלב תנובה 3%", "חלב טרי 3%", "חלב 3% קרטון", "חלב טרי הומוגני 3%"],
     "חלב דל שומן 1%": ["חלב תנובה 1%", "חלב טרי 1%", "חלב 1% קרטון"],
-    "חלב שיבולת שועל": ["משקה שיבולת שועל", "אלפרו שיבולת שועל", "אלטרנטיב שיבולת שועל"],
-    "חלב שיבולת שועל אלפרו": ["משקה שיבולת שועל אלפרו", "אלפרו שיבולת שועל"],
+    "חלב שיבולת שועל": ["משקה שיבולת שועל", "אלפרו שיבולת שועל", "אלטרנטיב שיבולת שועל", "בריסטה שיבולת שועל"],
+    "חלב שיבולת שועל אלפרו": ["משקה שיבולת שועל אלפרו", "אלפרו שיבולת שועל", "משקה בריסטה שיבולת שועל"],
     "חלב סויה תנובה": ["משקה סויה תנובה", "אלטרנטיב סויה"],
     "קוטג' 5%": ["קוטג 5%", "קוטג תנובה 5%"],
     "גבינה לבנה 5%": ["גבינה לבנה 5% תנובה", "סקי 5%"],
     "גבינה צהובה עמק": ["עמק פרוס", "גבינת עמק", "גבינה צהובה עמק 28%"],
-    "קולה זירו": ["קוקה קולה זירו", "קוקה-קולה זירו", "coca cola zero"],
+    "קולה זירו": ["קוקה קולה זירו", "קוקה-קולה זירו", "מארז קולה זירו", "coca cola zero"],
     "פחית קוקה קולה": ["פחית קוקה קולה", "קוקה קולה פחית 330"],
     "ספרייט זירו": ["ספרייט זירו", "ספרייט ללא סוכר", "sprite zero"],
-    "מים מינרלים (שישייה)": ["מי עדן", "נביעות", "עין גדי", "מים מינרליים שישיה", "מים מינרלים 1.5"],
+    "מים מינרלים (שישייה)": ["מי עדן", "נביעות", "עין גדי", "מים מינרליים", "מים מינרלים 1.5"],
     "מים מינרלים": ["מי עדן", "נביעות", "מים מינרליים"],
     "סודה קרה": ["סודה שוופס", "סודה קינלי", "מי סודה"],
-    "יוגורט פרו": ["יוגורט פרו", "דנונה פרו", "דנונה pro", "יוגורט pro"],
+    "יוגורט פרו": ["יוגורט פרו", "דנונה פרו", "דנונה pro", "יוגורט חלבון פרו"],
     "יוגורט מולר": ["מולר", "יוגורט מולר"],
     "נס קפה טסטרס צ'ויס": ["טסטרס צויס", "טסטר צויס", "קפה נמס טסטרס"],
-    "קפה שחור עלית": ["קפה טורקי עלית", "קפה שחור עלית"],
-    "קפסולות קפה": ["קפסולות קפה", "קפסולות נספרסו", "קפסולות עלית", "קפסולות שופרסל"],
+    "קפה שחור עלית": ["קפה טורקי עלית", "קפה שחור עלית", "קפה טורקי"],
+    "קפסולות קפה": ["קפסולות קפה", "קפסולות נספרסו", "קפסולות עלית", "קפסולות שופרסל", "קפסולות גקובס"],
     "פסטרמה חזה הודו": ["פסטרמה הודו", "פסטרמה של פעם", "פסטרמה בדבש"],
     "ממרח פלפלים": ["ממרח פלפלים", "אריסה", "ממרח פלפל קלוי"],
     "ממרח עלהלחם פלפלים": ["ממרח פלפלים", "אריסה"],
     "מלפפונים במלח": ["מלפפונים במלח", "מלפפון חמוץ במלח"],
     "במבה אסם": ["חטיף בוטנים במבה", "במבה אסם"],
-    "שוקולד פרה": ["שוקולד חלב פרה", "שוקולד פרה עלית"],
+    "שוקולד פרה": ["שוקולד חלב פרה", "שוקולד פרה עלית", "שוקולד פרה"],
+    "נייר סופג": ["נייר סופג", "מגבות נייר"],
 }
 
 # Conflicting words so e.g. "חלב 3%" never matches "שוקולד חלב" or "עוגיות חלב"
 CONFLICT_GUARDS: dict[str, set[str]] = {
-    "חלב": {"שוקולד", "עוגיות", "ופל", "וופל", "סבון", "קרם", "גלידה", "חטיף", "סוכריות", "ביسكוויט"},
+    "חלב": {"שוקולד", "עוגיות", "ופל", "וופל", "סבון", "קרם", "גלידה", "חטיף", "סוכריות", "ביסקוויט"},
     "לחם": {"שוקולד", "ממרח", "פירורי", "סכין"},
     "מים": {"מגבונים", "סבון", "מרכך", "קוקוס", "ורדים", "טוניק", "מלוחים"},
     "קפה": {"עוגת", "גלידה", "שוקולד", "וופל", "ופל"},
+    "יוגורט": {"תחליב", "רחצה", "סבון", "שמפו", "בייגלה", "מגבונים"},
 }
 
 STOPWORDS = {"של", "עם", "ללא", "רגיל", "טרי", "טריות", "קרה", "יח", "יחידות"}
 
+# Clean consumer brand rules (ordered most-specific sub-brands first so e.g. Danone/Muller/Yoplait
+# appear as distinct selectable brands rather than getting lumped under corporate holding names)
+BRAND_PATTERNS: list[tuple[str, list[str]]] = [
+    ("דנונה", ["דנונה", "danone", "אקטיביה", "אקטימל"]),
+    ("מולר", ["מולר", "muller"]),
+    ("יופלה", ["יופלה", "yoplait"]),
+    ("אלפרו", ["אלפרו", "alpro"]),
+    ("אלטרנטיב", ["אלטרנטיב", "alternative"]),
+    ("יטבתה", ["יטבתה"]),
+    ("מחלבות גד", ["מחלבות גד", "גבינות גד", "גד "]),
+    ("עמק", ["גבינת עמק", "עמק "]),
+    ("סקי", ["סקי "]),
+    ("תנובה", ["תנובה", "tnuva", "פיראוס", "קולאז", "גבע"]),
+    ("טרה", ["טרה", "נעם", "מוו"]),
+    ("שטראוס", ["שטראוס", "מילקי", "דני ", "גמדים", "סימפוניה", "סקי"]),
+    ("רמת הגולן", ["רמת הגולן", "מהגולן"]),
+    ("קוקה קולה", ["קוקה קולה", "קוקה-קולה", "coca cola", "קולה זירו"]),
+    ("ספרייט / פאנטה", ["ספרייט", "sprite", "פאנטה", "fanta"]),
+    ("פפסי / 7UP", ["פפסי", "pepsi", "סבן אפ", "7up"]),
+    ("פיוז טי / נסטי", ["פיוז טי", "fuze", "נסטי", "nestea"]),
+    ("פריגת", ["פריגת"]),
+    ("שוופס", ["שוופס", "schweppes"]),
+    ("נביעות", ["נביעות"]),
+    ("מי עדן", ["מי עדן"]),
+    ("עין גדי", ["עין גדי"]),
+    ("קינלי / סודה", ["קינלי", "סודהסטרים", "סן פלגרינו"]),
+    ("נסקפה / טסטרס", ["נסקפה", "טסטרס", "טסטר", "nescafe", "nespresso", "נספרסו"]),
+    ("עלית", ["עלית", "שוקולד פרה", "פסק זמן", "מקופלת", "כיף כף", "נמס עלית", "טורקי עלית"]),
+    ("ג'קובס / לור", ["גקובס", "ג'קובס", "jacobs", "לור ", "lor ", "אילי", "illy", "לוואצה", "lavazza"]),
+    ("ויסוצקי", ["ויסוצקי", "wissorzky"]),
+    ("אנג'ל", ["אנגל", "אנג'ל"]),
+    ("ברמן / לחם הארץ", ["ברמן", "לחם הארץ", "ודגנית", "דגנית עין בר", "דוידוביץ"]),
+    ("אסם", ["אסם", "במבה", "ביסלי", "אפרופו", "דובונים", "פתית"]),
+    ("תפוצ'יפס / דוריטוס", ["תפוציפס", "תפוצ'יפס", "דוריטוס", "ציטוס", "צ'יטוס"]),
+    ("בייגלה / כרמית", ["בייגל בייגל", "מאיר בייגל", "כרמית", "מנעמים", "לוטוס", "אוראו"]),
+    ("זוגלובק", ["זוגלובק"]),
+    ("טירת צבי", ["טירת צבי"]),
+    ("יחיעם / עוף טוב", ["יחיעם", "עוף טוב"]),
+    ("אחלה", ["אחלה"]),
+    ("צבר", ["צבר"]),
+    ("בארכה / הר ברכה", ["בארכה", "הר ברכה", "קראוון", "אל ארז"]),
+    ("הלמנס / היינץ", ["הלמנס", "היינץ", "תלמה", "קנור"]),
+    ("שופרסל", ["שופרסל", "shufersal", "green"]),
+    ("סנו / פיירי", ["סנו", "פיירי", "fairy", "פלמוליב", "לילי", "מולט", "ניקול"]),
+]
+
+# Visual Supermarket Category Shelf Taxonomy (14 rich categories)
+SMART_FAMILIES: list[dict[str, Any]] = [
+    {
+        "id": "yogurt",
+        "title": "יוגורטים ומעדנים",
+        "subtitle": "דנונה PRO, מולר, יופלה, יווני ומעדנים",
+        "emoji": "🥄",
+        "accent": "#2563eb",
+        "harvest_query": "יוגורט דנונה מולר יופלה",
+        "include": [
+            "יוגורט", "מעדן", "מילקי", "דני ", "אקטימל", "אקטיביה",
+            "דנונה", "מולר פרופ", "מולר סימפלי", "יופלה", "גמדים", "פודינג חלבון",
+        ],
+        "exclude": [
+            "תחליב", "רחצה", "סבון", "שמפו", "מרכך", "ג'ונסון", "גונסון", "מגבונים",
+            "בייגלה", "חטיף דגנים", "פריכיות", "קרקר", "שוקולד חלב", "גלידה", "שלגון",
+            "רוטב", "מסטיק", "סוכריות", "תינוקות",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("pro", "💪 חלבון / PRO", ["פרו", "pro", "חלבון", "20 גרם", "21 גרם", "25 גרם", "גו ", "go "]),
+            ("fruit", "🍓 עם פרי / קראנץ'", ["תות", "אפרסק", "פירות", "קראנצ", "קרנצ", "פצפוצ", "פרופ", "שכבות", "פאי", "בננה", "מנגו", "דובדבן"]),
+            ("natural", "🥣 טבעי / יווני / ביו", ["ביו ", "טבעי", "יווני", "עיזים", "עזים", "כשה", "כבשים", "ללא תוספת"]),
+            ("dessert", "🍮 מעדנים ושוקולד", ["מעדן", "מילקי", "דני", "שוקולד", "וניל", "קרלו"]),
+        ],
+    },
+    {
+        "id": "milk",
+        "title": "חלב ומשקאות חלב",
+        "subtitle": "חלב 3%, 1%, להקצפה, דל לקטוז ושוקו",
+        "emoji": "🥛",
+        "accent": "#0284c7",
+        "harvest_query": "חלב תנובה טרה יטבתה",
+        "include": [
+            "חלב 3%", "חלב 1%", "חלב 2%", "חלב טרי", "חלב הומוגני", "חלב מועשר",
+            "חלב להקצפה", "חלב עמיד", "חלב נטול", "חלב דל", "שוקו ", "משקה שוקו",
+            "משקה חלב", "משקה חלבון", "מוקה", "רוויון", "קפיר",
+        ],
+        "exclude": [
+            "שוקולד", "עוגיות", "ופל", "וופל", "סבון", "שמפו", "תחליב", "גלידה",
+            "חטיף", "יוגורט", "מעדן", "גבינה", "קוטג", "חמאה", "שמנת", "אלפרו",
+            "סויה", "שיבולת שועל", "שקדים", "אורז", "קוקוס", "מטרנה", "סימילאק",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("3pct", "🥛 חלב 3%", ["3%"]),
+            ("lowfat", "💧 דל שומן / 1%-2%", ["1%", "2%", "דל שומן"]),
+            ("lactose", "🌿 דל לקטוז / להקצפה", ["לקטוז", "להקצפה", "בריסטה", "מועשר"]),
+            ("choco", "🍫 שוקו ומשקאות חלבון", ["שוקו", "מוקה", "חלבון", "בננה", "קפה"]),
+        ],
+    },
+    {
+        "id": "alt_milk",
+        "title": "תחליפי חלב וצמחי",
+        "subtitle": "שיבולת שועל, סויה, שקדים ובריסטה",
+        "emoji": "🌱",
+        "accent": "#16a34a",
+        "harvest_query": "משקה שיבולת שועל סויה אלפרו תנובה",
+        "include": [
+            "משקה שיבולת שועל", "אלפרו", "אלטרנטיב", "משקה סויה", "משקה שקדים",
+            "משקה אורז", "משקה קוקוס", "בריסטה שיבולת", "בריסטה סויה", "בריסטה שקדים",
+            "חלב שיבולת", "סויה תנובה",
+        ],
+        "exclude": [
+            "עוגיות", "חטיף", "לחם", "קרקר", "דייסה", "קוואקר", "סבון", "שמפו", "קרם", "רוטב סויה",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("oat", "🌾 שיבולת שועל", ["שיבולת שועל", "oat"]),
+            ("soy", "🌱 סויה", ["סויה", "soy"]),
+            ("almond", "🌰 שקדים / קוקוס / אחר", ["שקדים", "שקד", "קוקוס", "אורז", "אגוז"]),
+            ("barista", "☕ בריסטה להקצפה", ["בריסטה", "barista", "להקצפה"]),
+        ],
+    },
+    {
+        "id": "cheese",
+        "title": "גבינות, קוטג' וחמאה",
+        "subtitle": "קוטג', גבינה לבנה, עמק, בולגרית ולאבנה",
+        "emoji": "🧀",
+        "accent": "#d97706",
+        "harvest_query": "קוטג גבינה לבנה עמק בולגרית",
+        "include": [
+            "קוטג", "גבינה", "גבינת", "עמק ", "גבינת נעם", "בולגרית", "צפתית",
+            "פטה ", "חלומי", "לאבנה", "לבנה ", "שמנת חמוצה", "שמנת מתוקה", "שמנת לבישול",
+            "שמנת להקצפה", "חמאה", "סקי ", "סימפוניה", "נפוליאון", "קשקבל", "מוצרלה", "פרמזן", "גאודה",
+        ],
+        "exclude": [
+            "עוגת", "עוגיות", "בורקס", "פיצה", "חטיף", "ביסלי", "קרקר", "בייגלה",
+            "רוטב", "פסטה", "רביולי", "ניוקי", "שוקולד", "חמאת בוטנים",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("soft", "🥣 קוטג' וגבינה לבנה", ["קוטג", "גבינה לבנה", "סקי", "סימפוניה", "גבינת שמנת", "נפוליאון"]),
+            ("yellow", "🧀 צהובה וקשות", ["צהובה", "עמק", "נעם", "גאודה", "קשקבל", "מוצרלה", "פרמזן", "טל העמק"]),
+            ("salty", "🥗 בולגרית, צפתית ולאבנה", ["בולגרית", "צפתית", "פטה", "פיראוס", "לאבנה", "חלומי"]),
+            ("butter", "🧈 שמנת וחמאה", ["חמאה", "שמנת"]),
+        ],
+    },
+    {
+        "id": "soft_drinks",
+        "title": "משקאות קלים וזירו",
+        "subtitle": "קולה זירו, פחיות, ספרייט, פיוז טי ומיצים",
+        "emoji": "🥤",
+        "accent": "#e11d48",
+        "harvest_query": "קוקה קולה זירו ספרייט פיוז טי",
+        "include": [
+            "קוקה קולה", "קוקה-קולה", "קולה זירו", "פחית קולה", "פפסי", "ספרייט",
+            "פאנטה", "פיוז טי", "fuze", "נסטי", "פריגת", "שוופס", "סבן אפ", "7up",
+            "משקה אנרגיה", "אקסל", "xl ", "מונסטר", "בלו ", "ג'אמפ", "תפוזינה", "אשכוליות",
+        ],
+        "exclude": [
+            "מים מינרל", "מי סודה", "סודה קינלי", "סוכריות", "גומי", "גלידה", "שלגון", "תרכיז",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("zero", "🖤 זירו / ללא סוכר", ["זירו", "zero", "ללא סוכר", "דיאט", "מקס", "דל קלוריות"]),
+            ("cans", "🥫 פחיות ובקבוקים אישיים", ["פחית", "330", "500", "אישי"]),
+            ("packs", "📦 שישיות ומארזים", ["מארז", "שישי", "6*", "4*", "1.5"]),
+            ("tea_juice", "🍑 תה קר ומיצים", ["פיוז", "נסטי", "פריגת", "תפוזים", "לימונדה", "אפרסק"]),
+        ],
+    },
+    {
+        "id": "water_soda",
+        "title": "מים מינרליים וסודה",
+        "subtitle": "נביעות, מי עדן, שישיות וסודה קרה",
+        "emoji": "💧",
+        "accent": "#0ea5e9",
+        "harvest_query": "מים מינרליים נביעות מי עדן סודה",
+        "include": [
+            "מים מינרל", "נביעות", "מי עדן", "עין גדי", "סן פלגרינו", "אקווה נובה",
+            "מי סודה", "סודה קינלי", "סודה שוופס", "סודה בבקבוק", "סודה פחית", "סודה 1.5", "סודה רביע", "סודה שישי",
+        ],
+        "exclude": [
+            "סבון", "מגבונים", "מי פנים", "מי ורדים", "חלב קוקוס", "מי קוקוס", "אבקת סודה", "סודה לשתיה",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("water", "💧 מים מינרליים", ["מים מינרל", "נביעות", "מי עדן", "עין גדי", "אקווה"]),
+            ("soda", "🫧 סודה מוגזת", ["סודה", "פלגרינו"]),
+            ("packs", "📦 שישיות ומארזים", ["שישי", "רביע", "מארז", "6*", "4*"]),
+        ],
+    },
+    {
+        "id": "coffee_tea",
+        "title": "קפה, קפסולות ותה",
+        "subtitle": "טסטרס צ'ויס, שחור עלית, קפסולות וויסוצקי",
+        "emoji": "☕",
+        "accent": "#78350f",
+        "harvest_query": "קפה נמס טסטרס קפסולות תה ויסוצקי",
+        "include": [
+            "קפה נמס", "טסטרס", "טסטר צויס", "ג'קובס", "גקובס", "קפה שחור", "קפה טורקי",
+            "קפסולות", "פולי קפה", "אספרסו", "נסקפה", "תה ירוק", "תה שחור", "ויסוצקי",
+            "חליטת", "קמומיל", "סוכר לבן", "סוכר חום", "סוכרזית", "סוכרה",
+        ],
+        "exclude": [
+            "עוגת", "עוגיות", "גלידה", "שוקולד", "יוגורט", "מעדן", "משקה חלבון",
+            "חלב להקצפה", "מכונת קפה", "מקציף", "קומקום", "כוסות",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("instant", "☕ קפה נמס ומגורען", ["נמס", "טסטרס", "ג'קובס", "גקובס", "מגורען", "גולד"]),
+            ("turkish", "🫘 קפה שחור ופולים", ["שחור", "טורקי", "פולי"]),
+            ("capsules", "💊 קפסולות למכונה", ["קפסולות", "אספרסו", "לונגו", "ריסטרטו"]),
+            ("tea", "🍵 תה, חליטות וסוכר", ["תה", "ויסוצקי", "חליט", "סוכר"]),
+        ],
+    },
+    {
+        "id": "bakery",
+        "title": "לחמים, פיתות וקרקרים",
+        "subtitle": "לחם מלא, אחיד פרוס, פיתות ופריכיות",
+        "emoji": "🍞",
+        "accent": "#b45309",
+        "harvest_query": "לחם פרוס פיתות לחמניות פריכיות",
+        "include": [
+            "לחם ", "פיתות", "פיתה", "לחמני", "חלה ", "בגט", "טורטיה", "טורטיות",
+            "פריכיות", "קרקר", "פתית", "צנימים",
+        ],
+        "exclude": [
+            "פירורי לחם", "סכין", "ממרח", "עלהלחם", "שוקולד", "גבינה", "חמאה",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("sliced", "🍞 לחם פרוס ומלא", ["לחם"]),
+            ("pita", "🫓 פיתות, לחמניות וטורטיות", ["פיתות", "פיתה", "לחמני", "טורטי", "חלה"]),
+            ("crackers", "🍘 פריכיות וקרקרים", ["פריכיות", "קרקר", "פתית", "צנימ"]),
+        ],
+    },
+    {
+        "id": "deli",
+        "title": "פסטרמה, נקניקים וביצים",
+        "subtitle": "פסטרמה הודו, סלמי, קבנוס וביצים טריות",
+        "emoji": "🥩",
+        "accent": "#be123c",
+        "harvest_query": "פסטרמה סלמי קבנוס ביצים",
+        "include": [
+            "פסטרמה", "סלמי", "קבנוס", "קורנביף", "כתף בקר", "חזה הודו", "חזה עוף פרוס",
+            "ביצים", "ביצי חופש", "ביצים טריות",
+        ],
+        "exclude": [
+            "ביצת שוקולד", "קינדר", "סלט ביצים", "אטריות ביצים", "מיונז", "טבעול", "חטיף",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("pastrami", "🥓 פסטרמה ופרוסות", ["פסטרמה", "חזה הודו", "קורנביף", "כתף"]),
+            ("salami", "🌭 סלמי וקבנוס", ["סלמי", "קבנוס"]),
+            ("eggs", "🥚 ביצים", ["ביצים", "ביצי"]),
+        ],
+    },
+    {
+        "id": "salads_spreads",
+        "title": "חומוס, טחינה וממרחים",
+        "subtitle": "אחלה, צבר, טחינה גולמית, מיונז וחמוצים",
+        "emoji": "🥗",
+        "accent": "#15803d",
+        "harvest_query": "חומוס טחינה חציל מיונז חמוצים",
+        "include": [
+            "חומוס", "טחינה", "סלט חציל", "חציל במיונז", "חציל קלוי", "מטבוחה",
+            "סלט כרוב", "מיונז", "קטשופ", "חרדל", "אריסה", "פסטו", "ממרח פלפל",
+            "זיתים", "מלפפונים במלח", "מלפפון במלח", "מלפפונים בחומץ", "טונה",
+        ],
+        "exclude": [
+            "חטיף חומוס", "קרקר", "פריכיות", "פסטרמה", "חטיף", "ביסלי", "חלווה",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("hummus", "🥣 חומוס וטחינה", ["חומוס", "טחינה"]),
+            ("salads", "🍆 סלטים מצוננים", ["חציל", "מטבוחה", "כרוב", "סלט"]),
+            ("sauces", "🫙 מיונז, רטבים וממרחים", ["מיונז", "קטשופ", "חרדל", "אריסה", "פסטו", "ממרח"]),
+            ("pickles_tuna", "🥒 חמוצים, זיתים וטונה", ["זיתים", "במלח", "בחומץ", "טונה"]),
+        ],
+    },
+    {
+        "id": "produce",
+        "title": "ירקות ופירות טריים",
+        "subtitle": "מלפפונים, עגבניות, בננות, תפוחים ולימון",
+        "emoji": "🥬",
+        "accent": "#10b981",
+        "harvest_query": "מלפפון עגבניה בננה תפוח פלפל",
+        "include": [
+            "מלפפון", "עגבני", "בננה", "בננות", "תפוח עץ", "תפוח פינק", "תפוח גרני",
+            "תפוח גאלה", "תפוח חרמון", "תפוח זהוב", "לימון", "גזר ", "גזר ארוז",
+            "פלפל אדום", "פלפל צהוב", "פלפל כתום", "אבוקדו", "חסה", "בצל ", "ענבים", "קלמנטינה",
+        ],
+        "exclude": [
+            "במלח", "בחומץ", "חמוץ", "רסק", "רוטב", "קטשופ", "מרוסקות", "מקולפות",
+            "יוגורט", "מעדן", "פרו ", "מיץ", "נקטר", "פריגת", "תה ", "שמפו", "סבון",
+            "מגבונים", "חטיף", "לחם", "סלט", "קפוא", "יבש", "חומץ",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("veg", "🥒 ירקות לסלט", ["מלפפון", "עגבני", "פלפל", "גזר", "לימון", "חסה", "אבוקדו", "בצל"]),
+            ("fruit", "🍌 פירות טריים", ["בננ", "תפוח", "ענבים", "קלמנטינה"]),
+        ],
+    },
+    {
+        "id": "salty_snacks",
+        "title": "חטיפים מלוחים ופיצוחים",
+        "subtitle": "במבה, ביסלי, תפוצ'יפס, בייגלה ושקדים",
+        "emoji": "🥨",
+        "accent": "#ea580c",
+        "harvest_query": "במבה ביסלי תפוציפס דוריטוס בייגלה",
+        "include": [
+            "במבה", "ביסלי", "תפוצ'יפס", "תפוציפס", "דוריטוס", "צ'יטוס", "ציטוס",
+            "אפרופו", "דובונים", "בייגלה", "פופקורן", "שקדים טבעי", "שקדים קלוי",
+            "אגוזי מלך", "קשיו", "פיסטוק", "תערובת אגוזים",
+        ],
+        "exclude": [
+            "תפוציפס קפוא", "צ'יפס קפוא", "משקה שקדים", "חלב שקדים", "ממרח שקדים",
+            "תחליב", "סבון", "שמפו",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("classic", "🥜 במבה, ביסלי וחטיפים", ["במבה", "ביסלי", "אפרופו", "דובונים", "ציטוס", "צ'יטוס"]),
+            ("chips", "🥔 צ'יפס ודוריטוס", ["תפוצ", "דוריטוס", "פופקורן"]),
+            ("pretzels", "🥨 בייגלה", ["בייגלה"]),
+            ("nuts", "🌰 שקדים ואגוזים", ["שקדים", "אגוז", "קשיו", "פיסטוק"]),
+        ],
+    },
+    {
+        "id": "sweets_bars",
+        "title": "שוקולד, עוגיות וחטיפי אנרגיה",
+        "subtitle": "שוקולד פרה, עוגיות, וופלים וחטיפי חלבון",
+        "emoji": "🍫",
+        "accent": "#7c3aed",
+        "harvest_query": "שוקולד פרה עוגיות חטיף חלבון",
+        "include": [
+            "שוקולד", "עוגיות", "עוגת ", "ופלים", "וופל", "ביסקוויט", "פתיבר",
+            "לוטוס", "אוראו", "חטיף חלבון", "חטיף אנרגיה", "פסק זמן", "מקופלת", "כיף כף", "טעמי",
+        ],
+        "exclude": [
+            "יוגורט", "מעדן", "מילקי", "דני", "שוקו ", "חלב 3%", "חלב 1%", "חלב טרי", "גלידה", "שלגון",
+            "ממרח", "דגני בוקר", "קורנפלקס",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("choco", "🍫 שוקולד וחטיפי שוקולד", ["שוקולד", "פסק זמן", "מקופלת", "כיף כף", "טעמי"]),
+            ("cookies", "🍪 עוגיות, וופלים ועוגות", ["עוגיות", "עוגת", "ופל", "וופל", "ביסקוויט", "פתיבר", "לוטוס", "אוראו"]),
+            ("bars", "💪 חטיפי חלבון ואנרגיה", ["חטיף חלבון", "חטיף אנרגיה", "protein"]),
+        ],
+    },
+    {
+        "id": "cleaning",
+        "title": "נייר, חד\"פ וניקיון",
+        "subtitle": "נייר סופג, טואלט, סבון כלים וכוסות",
+        "emoji": "🧻",
+        "accent": "#0d9488",
+        "harvest_query": "נייר סופג נייר טואלט סבון כלים",
+        "include": [
+            "נייר סופג", "מגבות נייר", "נייר טואלט", "מגבוני", "סבון כלים", "נוזל כלים",
+            "פיירי", "טבליות למדיח", "אקונומיקה", "שקיות אשפה", "כוסות לשתיה", "כוסות חד", "צלחות חד",
+        ],
+        "exclude": [
+            "תחליב רחצה", "שמפו", "דיאודורנט",
+        ],
+        "subtypes": [
+            ("all", "הכל", []),
+            ("paper", "🧻 נייר סופג וטואלט", ["נייר סופג", "מגבות נייר", "נייר טואלט", "מגבוני"]),
+            ("dish", "🫧 סבון כלים וניקיון", ["סבון כלים", "נוזל כלים", "פיירי", "מדיח", "אקונומיקה", "אשפה"]),
+            ("cups", "🥤 כוסות וחד\"פ", ["כוסות", "צלחות", "סכום", "כפיות"]),
+        ],
+    },
+]
+
+FAMILY_BY_ID: dict[str, dict[str, Any]] = {f["id"]: f for f in SMART_FAMILIES}
+
 AISLE_RULES: list[tuple[str, list[str]]] = [
-    ("🧊 מקרר חלב, ביצים ותחליפים", ["חלב", "קוטג", "גבינ", "יוגורט", "מעדן", "חמאה", "שמנת", "סויה", "שיבולת שועל", "אלפרו", "ביצים", "לאבנה"]),
-    ("🥩 מעדנייה, סלטים ומצוננים", ["פסטרמ", "סלמי", "קבנוס", "נקניק", "חומוס", "טחינה", "חציל", "כרוב", "סלט", "ממרח", "מלפפונים במלח", "זיתים"]),
-    ("🥬 ירקות ופירות טריים", ["עגבני", "מלפפון", "בננ", "תפוח", "לימון", "גזר", "פלפל ירוק", "פלפל אדום", "אבוקדו", "בצל", "חסה"]),
-    ("🍞 מאפייה ולחמים", ["לחם", "פיתות", "פיתה", "לחמני", "חלה", "פריכיות", "קרקר"]),
-    ("🥤 משקאות קלים ומים", ["קולה", "ספרייט", "מים", "סודה", "מיץ", "פיוז", "זירו", "פחית", "משקה אנרגיה", "אקסל"]),
-    ("☕ קפה, תה ומזווה", ["קפה", "נס קפה", "קפסולות", "תה", "סוכר", "מלח", "שמן", "מיונז", "קטשופ", "טונה"]),
-    ("🥨 נשנושים, חטיפים ומתוקים", ["במבה", "ביסלי", "תפוצ", "שוקולד", "עוגי", "חטיף", "ופל", "וופל", "בייגלה", "אגוז", "שקדים"]),
-    ("🧻 נייר, כלים וניקיון", ["נייר", "מגבונ", "סבון", "אקונומיק", "כוסות", "צלחות", "סכום", "שקיות אשפה"]),
+    ("🧊 מקרר חלב, יוגורטים ותחליפים", ["חלב", "קוטג", "גבינ", "יוגורט", "מעדן", "חמאה", "שמנת", "סויה", "שיבולת שועל", "אלפרו", "לאבנה", "מילקי", "דנונה", "מולר", "יופלה"]),
+    ("🥩 מעדנייה, סלטים וביצים", ["פסטרמ", "סלמי", "קבנוס", "נקניק", "חומוס", "טחינה", "חציל", "כרוב", "סלט", "ממרח", "במלח", "זיתים", "ביצים"]),
+    ("🥬 ירקות ופירות טריים", ["עגבני", "מלפפון", "בננ", "תפוח", "לימון", "גזר", "פלפל", "אבוקדו", "בצל", "חסה"]),
+    ("🍞 מאפייה, לחמים וקרקרים", ["לחם", "פיתות", "פיתה", "לחמני", "חלה", "פריכיות", "קרקר", "טורטי"]),
+    ("🥤 משקאות קלים, מים וסודה", ["קולה", "ספרייט", "מים", "סודה", "מיץ", "פיוז", "זירו", "פחית", "נביעות", "מי עדן", "שוופס", "פריגת"]),
+    ("☕ קפה, קפסולות, תה ומזווה", ["קפה", "נסקפה", "טסטרס", "קפסולות", "תה", "ויסוצקי", "סוכר", "מיונז", "קטשופ", "טונה"]),
+    ("🥨 חטיפים, שוקולד ומתוקים", ["במבה", "ביסלי", "תפוצ", "דוריטוס", "שוקולד", "עוגי", "חטיף", "ופל", "וופל", "בייגלה", "אגוז", "שקדים"]),
+    ("🧻 נייר, כלים וניקיון", ["נייר", "מגבות", "מגבונ", "סבון", "פיירי", "אקונומיק", "כוסות", "צלחות", "אשפה"]),
 ]
 
 
 def normalize_hebrew(text: str) -> str:
     if not text:
         return ""
-    # Remove emojis and special symbols, keep Hebrew, Latin, digits, % and .
     t = text.lower()
     t = t.replace("״", "").replace('"', "").replace("׳", "").replace("'", "")
     t = t.replace("-", " ").replace("_", " ").replace("/", " ")
-    # Normalize Arabic/mixed typo in legacy catalog ("זيرو" -> "זירו")
     t = t.replace("זيرو", "זירו")
     t = re.sub(r"[^\u0590-\u05ffa-z0-9%. ]+", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
@@ -80,6 +453,27 @@ def tokenize(text: str) -> list[str]:
     return [tok for tok in norm.split(" ") if tok and tok not in STOPWORDS and len(tok) >= 1]
 
 
+def extract_clean_brand(item: dict[str, Any]) -> str:
+    """
+    Normalize manufacturer/brand into a crisp consumer brand name (e.g. 'דנונה', 'מולר', 'תנובה')
+    so brand filter pills inside categories are crystal-clear and intuitive.
+    """
+    full_norm = f" {normalize_hebrew(item.get('name', ''))} {normalize_hebrew(item.get('manufacturer', ''))} "
+    for clean_label, patterns in BRAND_PATTERNS:
+        for pat in patterns:
+            p_norm = normalize_hebrew(pat)
+            if p_norm and p_norm in full_norm:
+                return clean_label
+
+    raw_mfg = str(item.get("manufacturer") or "").strip()
+    if raw_mfg and raw_mfg not in ("לא ידוע", "כללי", "NULL", "null"):
+        cleaned = re.sub(r'\b(?:בע"מ|בעמ|בע״מ|שיווק|תעשיות|מזון|מרכז שיתופי|ישראל|בע״מ\.)\b', "", raw_mfg)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip(" -|,.")
+        if cleaned:
+            return cleaned[:22]
+    return "מותגים נוספים"
+
+
 def classify_aisle(item_name: str) -> str:
     norm = normalize_hebrew(item_name)
     for aisle_label, keywords in AISLE_RULES:
@@ -88,31 +482,209 @@ def classify_aisle(item_name: str) -> str:
     return "🛒 מוצרים נוספים"
 
 
+def map_office_item_to_family_id(item_name: str, category_title: str = "") -> str:
+    """Map any quick-pick staple (e.g. 'יוגורט פרו', 'קוטג׳ 5%') to its visual family shelf ID."""
+    combined = normalize_hebrew(f"{item_name} {category_title}")
+    if any(w in combined for w in ("יוגורט", "מעדן", "מולר", "דנונה", "יופלה", "מילקי")):
+        return "yogurt"
+    if any(w in combined for w in ("שיבולת שועל", "סויה", "אלפרו", "שקדים")):
+        return "alt_milk"
+    if any(w in combined for w in ("קוטג", "גבינ", "עמק", "חמאה", "שמנת", "בולגרית", "לאבנה")):
+        return "cheese"
+    if "חלב" in combined or "שוקו" in combined:
+        return "milk"
+    if any(w in combined for w in ("מים", "סודה", "נביעות", "מי עדן")):
+        return "water_soda"
+    if any(w in combined for w in ("קפה", "טסטרס", "קפסולות", "תה", "ויסוצקי")):
+        return "coffee_tea"
+    if any(w in combined for w in ("קולה", "ספרייט", "זירו", "פחית", "משקאות", "פיוז", "פריגת")):
+        return "soft_drinks"
+    if any(w in combined for w in ("לחם", "פיתות", "פיתה", "מאפייה", "פריכיות", "קרקר")):
+        return "bakery"
+    if any(w in combined for w in ("פסטרמ", "סלמי", "קבנוס", "בשרי", "ביצים")):
+        return "deli"
+    if any(w in combined for w in ("עגבני", "מלפפונים טרי", "בננ", "תפוח", "ירקות")) and "במלח" not in combined:
+        if any(w in combined for w in ("עגבני", "מלפפונים", "בננ", "תפוח", "כרוב סגול")):
+            return "produce"
+    if any(w in combined for w in ("חומוס", "טחינה", "חציל", "מיונז", "ממרח", "במלח", "סלטים")):
+        return "salads_spreads"
+    if any(w in combined for w in ("שוקולד", "עוגי", "חטיף חלבון", "מתוקים")):
+        return "sweets_bars"
+    if any(w in combined for w in ("במבה", "ביסלי", "תפוצ", "נשנושים")):
+        return "salty_snacks"
+    if any(w in combined for w in ("נייר", "טואלט", "סבון", "ניקיון")):
+        return "cleaning"
+    return "yogurt"
+
+
 def build_search_index(catalog_data: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """Pre-tokenize Shufersal branch items for sub-millisecond matching."""
-    if not catalog_data or not catalog_data.get("items"):
-        return []
+    """
+    Pre-tokenize Shufersal branch items for sub-millisecond matching & brand filtering.
+    Falls back gracefully to pre-seeded Shufersal products if live branch JSON isn't synced yet.
+    """
+    source_items = (catalog_data or {}).get("items")
+    is_fallback = False
+    if not source_items:
+        source_items = [
+            {
+                "code": sp["code"],
+                "name": sp["name"],
+                "manufacturer": sp.get("manufacturer", ""),
+                "description": "",
+                "price": sp.get("price", 0.0),
+                "unit_qty": "",
+                "quantity": sp.get("weight", ""),
+                "promos": [],
+                "image_url": sp.get("image_url", ""),
+                "is_seed_preview": True,
+            }
+            for sp in SEED_PRODUCTS
+        ]
+        is_fallback = True
+
     indexed: list[dict[str, Any]] = []
-    for item in catalog_data["items"]:
-        full_text = f"{item.get('name', '')} {item.get('manufacturer', '')} {item.get('description', '')}"
-        norm = normalize_hebrew(full_text)
-        name_norm = normalize_hebrew(item.get("name", ""))
+    for raw_item in source_items:
+        brand = extract_clean_brand(raw_item)
+        enriched_item = {**raw_item, "clean_brand": brand, "_seed_fallback": is_fallback}
+        full_text = f"{raw_item.get('name', '')} {raw_item.get('manufacturer', '')} {brand} {raw_item.get('description', '')}"
+        norm = f" {normalize_hebrew(full_text)} "
+        name_norm = f" {normalize_hebrew(raw_item.get('name', ''))} "
         tokens = set(tokenize(full_text))
         indexed.append(
             {
-                "item": item,
+                "item": enriched_item,
                 "norm": norm,
                 "name_norm": name_norm,
                 "tokens": tokens,
+                "brand": brand,
             }
         )
     return indexed
 
 
+def browse_family_inventory(
+    family_id: str,
+    indexed_catalog: list[dict[str, Any]],
+    brand_filter: str = "all",
+    subtype_id: str = "all",
+    search_within: str = "",
+    only_promos: bool = False,
+    sort_by: str = "recommended",
+) -> dict[str, Any]:
+    """
+    Filter Branch 90's inventory for a visual supermarket family (e.g. 'yogurt'),
+    returning available brands with item counts, subtype counts, and sorted product cards.
+    """
+    fam = FAMILY_BY_ID.get(family_id, SMART_FAMILIES[0])
+    inc_norms = [normalize_hebrew(k) for k in fam["include"] if normalize_hebrew(k)]
+    exc_norms = [normalize_hebrew(k) for k in fam["exclude"] if normalize_hebrew(k)]
+
+    # Step 1: Collect all items in Branch 90 belonging to this family
+    family_entries: list[dict[str, Any]] = []
+    for entry in indexed_catalog:
+        t_norm = entry["norm"]
+        name_norm = entry["name_norm"]
+        if any(ex in t_norm for ex in exc_norms):
+            continue
+        if any(inc in name_norm or inc in t_norm for inc in inc_norms):
+            # Ignore zero/broken price placeholder rows unless seed preview
+            price_val = float(entry["item"].get("price") or 0.0)
+            if price_val <= 0.0 and not entry["item"].get("is_seed_preview"):
+                continue
+            family_entries.append(entry)
+
+    # Compute brand counts across the whole family (before brand filter so pills stay stable!)
+    brand_counts: dict[str, int] = {}
+    for entry in family_entries:
+        b = entry["brand"]
+        brand_counts[b] = brand_counts.get(b, 0) + 1
+
+    # Order brands by count descending, keeping 'מותגים נוספים' at the end
+    sorted_brands = sorted(
+        brand_counts.items(),
+        key=lambda kv: (kv[0] == "מותגים נוספים", -kv[1], kv[0]),
+    )
+
+    # Step 2: Apply subtype, promo, brand, and free-text filters
+    subtype_kws: list[str] = []
+    for st_id, _st_lbl, kws in fam.get("subtypes", []):
+        if st_id == subtype_id and kws:
+            subtype_kws = [normalize_hebrew(k) for k in kws if normalize_hebrew(k)]
+            break
+
+    q_tokens = tokenize(search_within) if search_within.strip() else []
+
+    filtered_items: list[dict[str, Any]] = []
+    for entry in family_entries:
+        item = entry["item"]
+        if brand_filter and brand_filter != "all" and entry["brand"] != brand_filter:
+            continue
+        if only_promos and not item.get("promos"):
+            continue
+        if subtype_kws and not any(sk in entry["norm"] for sk in subtype_kws):
+            continue
+        if q_tokens:
+            if not all(_token_matches_target(qt, entry["tokens"], entry["norm"]) > 0 for qt in q_tokens):
+                continue
+        filtered_items.append(item)
+
+    # Step 3: Sort
+    if sort_by == "price_asc":
+        filtered_items.sort(key=lambda x: (x.get("price") or 9999.0, x.get("name", "")))
+    elif sort_by == "price_desc":
+        filtered_items.sort(key=lambda x: (-(x.get("price") or 0.0), x.get("name", "")))
+    elif sort_by == "promos_first":
+        filtered_items.sort(key=lambda x: (not bool(x.get("promos")), x.get("price") or 9999.0))
+    else:
+        # Recommended: items with known brands & promos & pre-seeded photos slightly boosted
+        filtered_items.sort(
+            key=lambda x: (
+                x.get("clean_brand") == "מותגים נוספים",
+                not bool(x.get("promos")),
+                x.get("price") or 9999.0,
+            )
+        )
+
+    return {
+        "family": fam,
+        "total_in_family": len(family_entries),
+        "brands": sorted_brands,
+        "items": filtered_items,
+    }
+
+
+def count_all_families(indexed_catalog: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Compute item count and active promo count per visual family for shelf cards."""
+    stats: dict[str, dict[str, int]] = {}
+    for fam in SMART_FAMILIES:
+        inc_norms = [normalize_hebrew(k) for k in fam["include"] if normalize_hebrew(k)]
+        exc_norms = [normalize_hebrew(k) for k in fam["exclude"] if normalize_hebrew(k)]
+        total = 0
+        promos = 0
+        brands_seen: set[str] = set()
+        for entry in indexed_catalog:
+            t_norm = entry["norm"]
+            if any(ex in t_norm for ex in exc_norms):
+                continue
+            if any(inc in entry["name_norm"] or inc in t_norm for inc in inc_norms):
+                p = float(entry["item"].get("price") or 0.0)
+                if p <= 0.0 and not entry["item"].get("is_seed_preview"):
+                    continue
+                total += 1
+                brands_seen.add(entry["brand"])
+                if entry["item"].get("promos"):
+                    promos += 1
+        stats[fam["id"]] = {
+            "total": total,
+            "promos": promos,
+            "brands": len(brands_seen - {"מותגים נוספים"}) or len(brands_seen),
+        }
+    return stats
+
+
 def _token_matches_target(q_tok: str, target_tokens: set[str], target_norm: str) -> float:
     if q_tok in target_tokens:
         return 1.0
-    # Handle Hebrew plural / construct forms (e.g., מלפפונים <-> מלפפון, עגבניות <-> עגבניה)
     stems = [q_tok]
     if len(q_tok) >= 5 and q_tok.endswith("ים"):
         stems.append(q_tok[:-2])
@@ -148,7 +720,6 @@ def match_product_in_branch(
             "alternatives": [],
         }
 
-    # Exact barcode match if the item was added directly from Shufersal search
     if shufersal_code:
         for entry in indexed_catalog:
             if entry["item"].get("code") == shufersal_code:
@@ -162,7 +733,6 @@ def match_product_in_branch(
 
     clean_query = re.sub(r"\(.*?\)", "", query_name).strip()
     if not clean_query or "מוצר אחר" in clean_query or clean_query == "אחר":
-        # If it was "מוצר אחר (טחינה הר ברכה)", match the note inside parentheses!
         paren_match = re.search(r"\((.+?)\)", query_name)
         if paren_match:
             clean_query = paren_match.group(1).strip()
@@ -200,10 +770,9 @@ def match_product_in_branch(
     for entry in indexed_catalog:
         t_tokens = entry["tokens"]
         t_norm = entry["norm"]
-        name_norm = entry["name_norm"]
+        name_norm = entry["name_norm"].strip()
         item = entry["item"]
 
-        # Conflict guard: skip e.g. "שוקולד חלב" when searching "חלב 3%"
         if conflict_words and any(cw in t_tokens for cw in conflict_words):
             continue
 
@@ -214,16 +783,13 @@ def match_product_in_branch(
             matched_weight = 0.0
             total_weight = 0.0
             for idx, tok in enumerate(p_tokens):
-                # Weight the primary noun and percentage/number specs higher
                 w = 1.6 if idx == 0 else (1.3 if "%" in tok or tok.isdigit() else 1.0)
                 total_weight += w
                 matched_weight += w * _token_matches_target(tok, t_tokens, t_norm)
 
             ratio = matched_weight / total_weight if total_weight > 0 else 0.0
-            # Bonus if item name starts with the primary noun
             if name_norm.startswith(p_tokens[0]):
                 ratio += 0.12
-            # Bonus for exact substring match
             p_joined = " ".join(p_tokens)
             if p_joined in t_norm:
                 ratio += 0.18
@@ -231,7 +797,6 @@ def match_product_in_branch(
                 best_phrase_score = ratio
 
         if best_phrase_score >= 0.45:
-            # Slight preference for items with realistic retail price > 0 and active promos
             promo_bonus = 0.02 if item.get("promos") else 0.0
             scored.append((best_phrase_score + promo_bonus, item))
 
@@ -249,7 +814,6 @@ def match_product_in_branch(
     top_score, top_item = scored[0]
     in_stock = top_score >= 0.68
 
-    # Pick diverse alternatives (different codes/names)
     alts: list[dict[str, Any]] = []
     seen_codes = {top_item.get("code")} if in_stock else set()
     for sc, cand in scored[:12]:
@@ -274,18 +838,26 @@ def search_branch_products(
     query: str,
     indexed_catalog: list[dict[str, Any]],
     only_promos: bool = False,
-    limit: int = 30,
+    brand_filter: str = "all",
+    limit: int = 36,
 ) -> list[dict[str, Any]]:
-    """Free-text search across all ~3,072 products in Shufersal HaEnergia 77."""
+    """Free-text visual search across all ~3,072 products in Shufersal HaEnergia 77."""
     if not indexed_catalog:
         return []
 
     q_tokens = tokenize(query)
     if not q_tokens:
         if only_promos:
-            promo_items = [e["item"] for e in indexed_catalog if e["item"].get("promos")]
+            promo_items = [
+                e["item"]
+                for e in indexed_catalog
+                if e["item"].get("promos") and (brand_filter == "all" or e["brand"] == brand_filter)
+            ]
             return promo_items[:limit]
         return []
+
+    head_noun = q_tokens[0]
+    conflict_words = CONFLICT_GUARDS.get(head_noun, set()) - set(q_tokens)
 
     matches: list[tuple[float, dict[str, Any]]] = []
     q_joined = " ".join(q_tokens)
@@ -294,9 +866,13 @@ def search_branch_products(
         item = entry["item"]
         if only_promos and not item.get("promos"):
             continue
+        if brand_filter and brand_filter != "all" and entry["brand"] != brand_filter:
+            continue
 
         t_tokens = entry["tokens"]
         t_norm = entry["norm"]
+        if conflict_words and any(cw in t_tokens for cw in conflict_words):
+            continue
 
         score = 0.0
         matched_all = True
@@ -313,13 +889,63 @@ def search_branch_products(
 
         if q_joined in t_norm:
             score += 0.5
-        if entry["name_norm"].startswith(q_tokens[0]):
+        if entry["name_norm"].strip().startswith(q_tokens[0]):
             score += 0.25
 
         matches.append((score, item))
 
     matches.sort(key=lambda x: (-x[0], x[1].get("price", 9999)))
     return [m[1] for m in matches[:limit]]
+
+
+def analyze_cart_deals(enriched_cart: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """
+    Detect active multi-buy promotions in Branch 90 where adding 1-2 more units
+    unlocks a multi-pack discount (e.g. '2 ב-10 ₪', '3 ב-12 ₪', 'השני ב-50%').
+    """
+    tips: list[dict[str, Any]] = []
+    multi_re = re.compile(r"(\d+)\s*(?:יח['׳]?|ביח)?\s*ב[\s-]*₪?\s*(\d+(?:\.\d+)?)")
+    second_half_re = re.compile(r"השני\s*ב[\s-]*(\d+)%")
+
+    for idx, row in enumerate(enriched_cart):
+        promo = str(row.get("promo_text") or "").strip()
+        if not promo:
+            continue
+        qty = int(row.get("qty", 1) or 1)
+        m = multi_re.search(promo)
+        if m:
+            req_qty = int(m.group(1))
+            deal_price = float(m.group(2))
+            if 1 < req_qty <= 5 and (qty % req_qty) != 0:
+                need_more = req_qty - (qty % req_qty)
+                if need_more <= 2:
+                    tips.append(
+                        {
+                            "cart_idx": idx,
+                            "item_name": row.get("matched_name") or row.get("base_name") or row.get("item", ""),
+                            "shufersal_code": row.get("matched_code") or row.get("shufersal_code", ""),
+                            "need_more": need_more,
+                            "promo_text": promo,
+                            "deal_price": deal_price,
+                            "message": f"מופיע בעגלה ×{qty}, ובסניף יש מבצע **{promo}** — הוסיפו עוד **{need_more}** למימוש המבצע!",
+                        }
+                    )
+                continue
+
+        m2 = second_half_re.search(promo)
+        if m2 and qty % 2 == 1:
+            tips.append(
+                {
+                    "cart_idx": idx,
+                    "item_name": row.get("matched_name") or row.get("base_name") or row.get("item", ""),
+                    "shufersal_code": row.get("matched_code") or row.get("shufersal_code", ""),
+                    "need_more": 1,
+                    "promo_text": promo,
+                    "deal_price": None,
+                    "message": f"מופיע בעגלה ×{qty}, ובסניף יש **{promo}** — הוסיפו עוד יחידה אחת להנחה!",
+                }
+            )
+    return tips
 
 
 def compute_smart_insights(
@@ -355,13 +981,13 @@ def compute_smart_insights(
         if rec.get("emoji"):
             entry["emoji"] = rec["emoji"]
 
-    top_favorites = sorted(freq.values(), key=lambda x: x["count"], reverse=True)[:6]
+    top_favorites = sorted(freq.values(), key=lambda x: x["count"], reverse=True)[:8]
 
-    # Suggest frequently bought staples that are NOT currently in the shopping list
     suggestions = [
-        f for f in sorted(freq.values(), key=lambda x: x["count"], reverse=True)
+        f
+        for f in sorted(freq.values(), key=lambda x: x["count"], reverse=True)
         if normalize_hebrew(f["name"]) not in current_cart_names and f["count"] >= 2
-    ][:5]
+    ][:6]
 
     return {
         "top_favorites": top_favorites,
@@ -391,8 +1017,10 @@ def format_whatsapp_summary(
             urgent_prefix = "🚨 " if r.get("urgent") else "• "
             qty_txt = f" ×{r['qty']}" if r.get("qty", 1) > 1 else ""
             price_txt = f" (~₪{r['line_total']:.2f})" if r.get("unit_price") else ""
+            reqs = r.get("requesters") or []
+            req_txt = f" [ביקשו: {', '.join(reqs)}]" if reqs else ""
             stock_warn = " ⚠️ [לא נמצא בקטלוג הסניף]" if r.get("in_stock") is False else ""
-            lines.append(f"{urgent_prefix}{r['item']}{qty_txt}{price_txt}{stock_warn}")
+            lines.append(f"{urgent_prefix}{r['item']}{qty_txt}{price_txt}{req_txt}{stock_warn}")
         lines.append("")
 
     if total_estimated > 0:
@@ -417,6 +1045,7 @@ def build_cart_excel_bytes(
         "מוצר מבוקש במשרד",
         "כמות",
         "דחוף",
+        "מבקשים בצוות",
         "קיים בשופרסל האנרגיה 77",
         "מוצר תואם בסניף",
         "ברקוד",
@@ -435,13 +1064,18 @@ def build_cart_excel_bytes(
         c.alignment = Alignment(horizontal="right", vertical="center")
 
     for row in enriched_cart:
-        stock_str = "כן" if row.get("in_stock") is True else ("לא נמצא בסניף" if row.get("in_stock") is False else "טרם סונכרן")
+        stock_str = (
+            "כן"
+            if row.get("in_stock") is True
+            else ("לא נמצא בסניף" if row.get("in_stock") is False else "טרם סונכרן")
+        )
         ws.append(
             [
                 row.get("aisle", ""),
                 row.get("item", ""),
                 row.get("qty", 1),
                 "כן 🚨" if row.get("urgent") else "רגיל",
+                ", ".join(row.get("requesters") or []),
                 stock_str,
                 row.get("matched_name", ""),
                 row.get("matched_code", ""),
@@ -452,7 +1086,7 @@ def build_cart_excel_bytes(
         )
 
     ws.freeze_panes = "A2"
-    widths = [24, 30, 8, 10, 20, 34, 16, 15, 15, 32]
+    widths = [24, 30, 8, 10, 18, 20, 34, 16, 15, 15, 32]
     for idx, w in enumerate(widths, start=1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(idx)].width = w
 

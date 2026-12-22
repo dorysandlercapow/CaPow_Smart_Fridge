@@ -248,6 +248,8 @@ def _normalize_shopping_item(raw_item: Any) -> dict[str, Any] | None:
         base_name = str(raw_item.get("base_name", "")).strip()
         if not base_name:
             base_name = _strip_leading_emoji(item_label.split("(")[0]).strip()
+        raw_reqs = raw_item.get("requesters", [])
+        requesters = [str(r).strip() for r in raw_reqs if str(r).strip()] if isinstance(raw_reqs, list) else []
         return {
             "item": item_label,
             "base_name": base_name,
@@ -260,6 +262,8 @@ def _normalize_shopping_item(raw_item: Any) -> dict[str, Any] | None:
             "added_ts": str(raw_item.get("added_ts", "")),
             "shufersal_code": str(raw_item.get("shufersal_code", "")).strip(),
             "custom_price": raw_item.get("custom_price"),
+            "image_url": str(raw_item.get("image_url", "")).strip(),
+            "requesters": requesters,
         }
     return None
 
