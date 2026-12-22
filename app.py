@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import copy
 import html
+import io
 import os
 import urllib.parse
 from typing import Any
 
 import streamlit as st
 
+import i18n as _i18n_mod
 from i18n import (
     FAMILY_RU_META,
     SVG_FLAG_IL,
@@ -17,7 +19,6 @@ from i18n import (
     translate_aisle_ru,
     translate_brand_ru,
     translate_category_title_ru,
-    translate_logs_ru,
     translate_product_name_ru,
     translate_promo_ru,
     translate_units_ru,
@@ -44,13 +45,11 @@ from smart_engine import (
     SMART_FAMILIES,
     analyze_cart_deals,
     browse_family_inventory,
-    build_cart_excel_bytes,
     build_search_index,
     classify_aisle,
     compute_smart_insights,
     count_all_families,
     extract_clean_brand,
-    format_whatsapp_summary,
     map_office_item_to_family_id,
     match_product_in_branch,
     normalize_hebrew,
@@ -68,6 +67,15 @@ from storage import (
 )
 
 
+def translate_logs_safe(logs_txt: str) -> str:
+    if not logs_txt:
+        return ""
+    fn = getattr(_i18n_mod, "translate_logs_ru", None)
+    if callable(fn):
+        return fn(logs_txt)
+    return translate_product_name_ru(logs_txt)
+
+
 def compact_html(raw_html: str) -> str:
     """Collapse multi-line HTML into a single clean column-0 line so CommonMark never creates <pre><code>."""
     return " ".join(line.strip() for line in raw_html.splitlines() if line.strip())
@@ -75,7 +83,7 @@ def compact_html(raw_html: str) -> str:
 
 # --- הגדרות עמוד ---
 st.set_page_config(
-    page_title="CaPow Smart Fridge 3.4 ⚡",
+    page_title="CaPow Smart Fridge 3.5 ⚡",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -99,6 +107,7 @@ for key_name, default_val in [
     ("shufersal_auto_checked_date", ""),
     ("dialog_added_count", 0),
     ("inline_selected_family", None),
+    ("buyer_area_open", False),
 ]:
     if key_name not in st.session_state:
         st.session_state[key_name] = default_val
@@ -112,6 +121,10 @@ def set_language(new_lang: str) -> None:
         pass
 
 
+def toggle_buyer_area() -> None:
+    st.session_state["buyer_area_open"] = not bool(st.session_state.get("buyer_area_open", False))
+
+
 LANG: str = st.session_state.get("lang", "he")
 IS_RU: bool = LANG == "ru"
 DIR_VAL: str = "ltr" if IS_RU else "rtl"
@@ -119,6 +132,41 @@ ALIGN_VAL: str = "left" if IS_RU else "right"
 CLOSE_BTN_CSS: str = "right: 16px !important; left: auto !important;" if IS_RU else "left: 16px !important; right: auto !important;"
 PROMO_POS_CSS: str = "left: 7px;" if IS_RU else "right: 7px;"
 INCART_POS_CSS: str = "right: 7px;" if IS_RU else "left: 7px;"
+
+APP_UI_EXTRA: dict[str, dict[str, str]] = {
+    "he": {
+        "top_cart_title": "🛒 מה כבר בסל הקניות של המשרד",
+        "top_cart_count": "{items} מוצרים ({units} יח')",
+        "top_cart_urgent": "🚨 {n} דחוף",
+        "top_cart_est": "סה\"כ משוער: {price}",
+        "top_cart_empty": "הסל ריק כרגע — בחרו מוצרים מהמדפים למטה והם יופיעו כאן מיד! ⚡",
+        "open_buyer_btn": "🛍️ פתח אזור קניין בסופר (צ'ק-ליסט איסוף, אקסל ו-WhatsApp)",
+        "close_buyer_btn": "✖️ סגור אזור קניין בסופר",
+        "buyer_panel_hdr": "### 🛍️ אזור קניין בסופר — איסוף לפי מחלקות וייצוא רשימה",
+        "buyer_clear_all": "🗑️ רוקן את כל הסל (סיום קנייה מלאה)",
+        "toast_all_cleared": "הסל נוקה במלואו! ({n} מוצרים הועברו להיסטוריה) ⚡",
+        "del_item_help": "הסר מוצר מהסל",
+    },
+    "ru": {
+        "top_cart_title": "🛒 Что уже в корзине офиса",
+        "top_cart_count": "{items} поз. ({units} шт.)",
+        "top_cart_urgent": "🚨 {n} срочно",
+        "top_cart_est": "Сумма: {price}",
+        "top_cart_empty": "Корзина пока пуста — выберите товары на полках ниже, и они сразу появятся здесь! ⚡",
+        "open_buyer_btn": "🛍️ Открыть зону закупщика (чек-лист по отделам, Excel и WhatsApp)",
+        "close_buyer_btn": "✖️ Закрыть зону закупщика",
+        "buyer_panel_hdr": "### 🛍️ Зона закупщика в супермаркете — сборка по отделам и экспорт",
+        "buyer_clear_all": "🗑️ Очистить всю корзину (покупка завершена)",
+        "toast_all_cleared": "Корзина полностью очищена! (Товаров куплено: {n}) ⚡",
+        "del_item_help": "Удалить товар из корзины",
+    },
+}
+
+
+def app_tr(key: str, **kwargs: Any) -> str:
+    tbl = APP_UI_EXTRA.get(LANG, APP_UI_EXTRA["he"])
+    tmpl = tbl.get(key, APP_UI_EXTRA["he"].get(key, key))
+    return tmpl.format(**kwargs) if kwargs else tmpl
 
 
 def disp_name(text_he: str) -> str:
@@ -159,7 +207,36 @@ RU_BG_URI = "data:image/svg+xml;utf8," + urllib.parse.quote(SVG_FLAG_RU)
 st.markdown(
     f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
-[data-testid="stHeader"] {{ background: transparent !important; }}
+header,
+header *,
+header[data-testid="stHeader"],
+header[data-testid="stHeader"] *,
+.stAppHeader,
+.stAppHeader *,
+[data-testid="stHeader"],
+[data-testid="stHeader"] *,
+[data-testid="stToolbar"],
+[data-testid="stToolbar"] * {{
+    pointer-events: none !important;
+}}
+header,
+header[data-testid="stHeader"],
+.stAppHeader,
+[data-testid="stHeader"] {{
+    background: transparent !important;
+    height: 0px !important;
+    min-height: 0px !important;
+    max-height: 0px !important;
+    z-index: 1 !important;
+}}
+[data-testid="stToolbar"] button,
+[data-testid="stToolbar"] button *,
+[data-testid="stToolbar"] a,
+[data-testid="stToolbar"] a *,
+[data-testid="stMainMenu"],
+[data-testid="stMainMenu"] * {{
+    pointer-events: auto !important;
+}}
 footer {{ visibility: hidden !important; }}
 
 html, body, .stApp,
@@ -180,7 +257,7 @@ div[role="dialog"],
 }}
 .stApp .block-container {{
     max-width: 1200px !important;
-    padding-top: 0.9rem !important;
+    padding-top: 4.3rem !important;
     padding-bottom: 3.5rem !important;
     direction: {DIR_VAL} !important;
 }}
@@ -197,25 +274,55 @@ div[role="dialog"] label, div[role="dialog"] input, div[role="dialog"] button, d
     text-align: center !important;
 }}
 
-/* Mini SVG language switcher flags */
+/* Mini SVG language switcher flags — elevated z-index & full-surface clickability */
+.st-key-lang_btn_he,
+.st-key-lang_btn_ru {{
+    position: relative !important;
+    z-index: 99999 !important;
+    pointer-events: auto !important;
+}}
 .st-key-lang_btn_he button,
 .st-key-lang_btn_ru button {{
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 2px 12px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 4px 16px !important;
     border-radius: 999px !important;
-    font-size: 0.82rem !important;
+    font-size: 0.88rem !important;
     font-weight: 800 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 7px !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 99999 !important;
+}}
+.st-key-lang_btn_he button *,
+.st-key-lang_btn_ru button * {{
+    pointer-events: none !important;
+    cursor: pointer !important;
+}}
+.st-key-lang_btn_he button[kind="secondary"],
+.st-key-lang_btn_ru button[kind="secondary"] {{
+    background: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%) !important;
+    color: #1d4ed8 !important;
+    border: 2px solid #3b82f6 !important;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.16) !important;
+}}
+.st-key-lang_btn_he button[kind="secondary"]:hover,
+.st-key-lang_btn_ru button[kind="secondary"]:hover {{
+    background: linear-gradient(135deg, #eff6ff 0%, #bfdbfe 100%) !important;
+    color: #1e40af !important;
+    border-color: #1d4ed8 !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28) !important;
 }}
 .st-key-lang_btn_he button::before {{
     content: "";
     display: inline-block;
-    width: 20px;
-    height: 14px;
+    width: 21px;
+    height: 15px;
     background-image: url("{IL_BG_URI}");
     background-size: cover;
     background-repeat: no-repeat;
@@ -226,8 +333,8 @@ div[role="dialog"] label, div[role="dialog"] input, div[role="dialog"] button, d
 .st-key-lang_btn_ru button::before {{
     content: "";
     display: inline-block;
-    width: 20px;
-    height: 14px;
+    width: 21px;
+    height: 15px;
     background-image: url("{RU_BG_URI}");
     background-size: cover;
     background-repeat: no-repeat;
@@ -521,11 +628,11 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img {{ transfo
     overflow: hidden;
     text-overflow: ellipsis;
 }}
-.cart-row-flex {{ display: flex; align-items: center; gap: 14px; direction: {DIR_VAL} !important; text-align: {ALIGN_VAL} !important; }}
+.cart-row-flex {{ display: flex; align-items: center; gap: 12px; direction: {DIR_VAL} !important; text-align: {ALIGN_VAL} !important; }}
 .cart-thumb {{
-    width: 62px;
-    height: 62px;
-    min-width: 62px;
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
     border-radius: 12px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
@@ -534,6 +641,67 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img {{ transfo
     justify-content: center;
     padding: 4px;
     overflow: hidden;
+}}
+.top-cart-header {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1.5px solid #93c5fd;
+    border-radius: 16px;
+    padding: 12px 18px;
+    margin-bottom: 10px;
+    direction: {DIR_VAL} !important;
+    text-align: {ALIGN_VAL} !important;
+}}
+.top-cart-title {{
+    font-size: 1.18rem;
+    font-weight: 900;
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}}
+.top-cart-pill {{
+    background: #1d4ed8;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 3px 11px;
+    border-radius: 999px;
+}}
+.top-cart-urgent-pill {{
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+}}
+.top-cart-total {{
+    background: #ffffff;
+    color: #0f2c59;
+    border: 1.5px solid #60a5fa;
+    font-size: 0.92rem;
+    font-weight: 900;
+    padding: 5px 14px;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.10);
+}}
+.top-cart-empty {{
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 12px 16px;
+    color: #475569;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: center !important;
+    direction: {DIR_VAL} !important;
+    margin-bottom: 12px;
 }}
 div[data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 16px !important;
@@ -713,14 +881,12 @@ def add_product_to_list(
     fresh_db["shopping_list"] = cur_list
     ok, _ = save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
     if ok:
+        st.session_state["user_note"] = ""
+        st.session_state["add_qty"] = 1
+        st.session_state["add_urgent"] = False
+        st.session_state["pending_toast"] = (toast_text, "✅")
         if from_dialog:
             st.session_state["dialog_added_count"] = int(st.session_state.get("dialog_added_count", 0)) + max(1, qty)
-            st.toast(toast_text, icon="✅")
-        else:
-            st.session_state["user_note"] = ""
-            st.session_state["add_qty"] = 1
-            st.session_state["add_urgent"] = False
-            st.session_state["pending_toast"] = (toast_text, "✅")
         return True
 
     st.toast("⚠️ Error", icon="❌")
@@ -744,6 +910,179 @@ def adjust_cart_item_qty(item_idx: int, delta: int) -> None:
         fresh_db["shopping_list"] = cur_list
         save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
         st.session_state["pending_toast"] = (msg, "🛒")
+
+
+def remove_cart_item(item_idx: int) -> None:
+    cur_lang = st.session_state.get("lang", "he")
+    fresh_db = load_all_data(api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+    cur_list: list[dict[str, Any]] = fresh_db.get("shopping_list", [])
+    if 0 <= item_idx < len(cur_list):
+        b_raw = cur_list[item_idx].get("base_name", "")
+        b_loc = translate_product_name_ru(b_raw) if cur_lang == "ru" else b_raw
+        cur_list.pop(item_idx)
+        fresh_db["shopping_list"] = cur_list
+        save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+        st.session_state["pending_toast"] = (tr(cur_lang, "toast_removed", name=b_loc), "🗑️")
+
+
+def safe_format_whatsapp_summary(
+    enriched_rows: list[dict[str, Any]],
+    total_estimated: float,
+    store_name: str,
+    lang_code: str = "he",
+) -> str:
+    is_ru_mode = lang_code == "ru"
+    ts_now = now_ist_str("%d/%m/%Y %H:%M")
+    if is_ru_mode:
+        lines = [
+            "⚡ *Список покупок — Умный холодильник CaPow*",
+            f"📍 Филиал: {tr('ru', 'store_name_disp')}",
+            f"🗓️ Создано: {ts_now}",
+            "",
+        ]
+    else:
+        lines = [
+            "⚡ *רשימת קניות — המקרר החכם של CaPow*",
+            f"📍 סניף יעד: {store_name}",
+            f"🗓️ הופק ב: {ts_now}",
+            "",
+        ]
+
+    by_aisle: dict[str, list[dict[str, Any]]] = {}
+    for row in enriched_rows:
+        by_aisle.setdefault(row["aisle"], []).append(row)
+
+    for aisle, a_items in by_aisle.items():
+        aisle_disp = translate_aisle_ru(aisle) if is_ru_mode else aisle
+        lines.append(f"*{aisle_disp}:*")
+        for r in a_items:
+            urgent_prefix = "🚨 " if r.get("urgent") else "• "
+            qty_txt = f" ×{r['qty']}" if r.get("qty", 1) > 1 else ""
+            price_txt = f" (~₪{r['line_total']:.2f})" if r.get("unit_price") else ""
+            reqs = r.get("requesters") or []
+            if is_ru_mode:
+                item_disp = translate_product_name_ru(r.get("item", ""))
+                ru_reqs = [translate_product_name_ru(str(x)) for x in reqs]
+                req_txt = f" [просили: {', '.join(ru_reqs)}]" if ru_reqs else ""
+                stock_warn = " ⚠️ [нет в каталоге филиала]" if r.get("in_stock") is False else ""
+            else:
+                item_disp = r.get("item", "")
+                req_txt = f" [ביקשו: {', '.join(reqs)}]" if reqs else ""
+                stock_warn = " ⚠️ [לא נמצא בקטלוג הסניף]" if r.get("in_stock") is False else ""
+            lines.append(f"{urgent_prefix}{item_disp}{qty_txt}{price_txt}{req_txt}{stock_warn}")
+        lines.append("")
+
+    if total_estimated > 0:
+        if is_ru_mode:
+            lines.append(f"💰 *Ориентировочная сумма в филиале: ₪{total_estimated:.2f}*")
+        else:
+            lines.append(f"💰 *סה\"כ אומדן משוער בסניף: ₪{total_estimated:.2f}*")
+    return "\n".join(lines)
+
+
+def safe_build_cart_excel_bytes(
+    enriched_rows: list[dict[str, Any]],
+    store_name: str,
+    lang_code: str = "he",
+) -> bytes:
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    _ = store_name
+    is_ru_mode = lang_code == "ru"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Список покупок CaPow" if is_ru_mode else "רשימת קניות CaPow"
+    ws.sheet_view.rightToLeft = not is_ru_mode
+
+    headers = (
+        [
+            "Отдел супермаркета",
+            "Товар для офиса",
+            "Кол-во",
+            "Срочность",
+            "Кто просил",
+            "Наличие в Shufersal 90",
+            "Товар в филиале",
+            "Штрихкод",
+            "Цена за ед. (₪)",
+            "Сумма (₪)",
+            "Акция в филиале",
+        ]
+        if is_ru_mode
+        else [
+            "מחלקה בסופר",
+            "מוצר מבוקש במשרד",
+            "כמות",
+            "דחוף",
+            "מבקשים בצוות",
+            "קיים בשופרסל האנרגיה 77",
+            "מוצר תואם בסניף",
+            "ברקוד",
+            "מחיר יחידה (₪)",
+            "סה\"כ משוער (₪)",
+            "מבצע פעיל בסניף",
+        ]
+    )
+    ws.append(headers)
+
+    header_fill = PatternFill(start_color="0052D4", end_color="0052D4", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF", name="Arial", size=11)
+    align_dir = "left" if is_ru_mode else "right"
+    for col_i in range(1, len(headers) + 1):
+        c = ws.cell(row=1, column=col_i)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal=align_dir, vertical="center")
+
+    for row in enriched_rows:
+        if is_ru_mode:
+            stock_str = (
+                "Да"
+                if row.get("in_stock") is True
+                else ("Нет в филиале" if row.get("in_stock") is False else "Не синхр.")
+            )
+            ru_reqs = [translate_product_name_ru(str(x)) for x in (row.get("requesters") or [])]
+            ws.append(
+                [
+                    translate_aisle_ru(row.get("aisle", "")),
+                    translate_product_name_ru(row.get("item", "")),
+                    row.get("qty", 1),
+                    "Срочно 🚨" if row.get("urgent") else "Обычно",
+                    ", ".join(ru_reqs),
+                    stock_str,
+                    translate_product_name_ru(row.get("matched_name", "")),
+                    row.get("matched_code", ""),
+                    row.get("unit_price") or "",
+                    round(row["line_total"], 2) if row.get("line_total") else "",
+                    translate_promo_ru(row.get("promo_text", "")),
+                ]
+            )
+        else:
+            stock_str = (
+                "כן"
+                if row.get("in_stock") is True
+                else ("לא נמצא בסניף" if row.get("in_stock") is False else "לא סונכרן")
+            )
+            ws.append(
+                [
+                    row.get("aisle", ""),
+                    row.get("item", ""),
+                    row.get("qty", 1),
+                    "דחוף 🚨" if row.get("urgent") else "רגיל",
+                    ", ".join(row.get("requesters") or []),
+                    stock_str,
+                    row.get("matched_name", ""),
+                    row.get("matched_code", ""),
+                    row.get("unit_price") or "",
+                    round(row["line_total"], 2) if row.get("line_total") else "",
+                    row.get("promo_text", ""),
+                ]
+            )
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 # --- רכיב בחירת פילטרים עם תמיכה אוטומטית ב-st.pills ---
@@ -865,8 +1204,7 @@ def render_visual_product_grid(
                         image_url=img_url if img_url.startswith("https://") else "",
                         from_dialog=inside_dialog,
                     )
-                    if not inside_dialog:
-                        st.rerun()
+                    st.rerun()
 
 
 # --- חווית המדף הוויזואלי (תומך עברית RTL ורוסית LTR ב-100%) ---
@@ -1078,26 +1416,32 @@ for orig_idx, cart_item in enumerate(shopping_list):
 
 enriched_cart.sort(key=lambda x: (not x.get("urgent", False), x.get("aisle", "")))
 
-# --- סרגל דגלונים קטנים למעלה (🇮🇱 עברית | 🇷🇺 Русский) ---
-lang_bar_cols = st.columns([6.4, 1.05, 1.05])
+# --- סרגל דגלונים קטנים למעלה במרכז (🇮🇱 עברית | 🇷🇺 Русский) ---
+lang_bar_cols = st.columns([2.7, 1.3, 1.3, 2.7])
 with lang_bar_cols[1]:
-    st.button(
-        "עברית",
+    if st.button(
+        "✓ עברית" if not IS_RU else "עברית",
         key="lang_btn_he",
         type="primary" if not IS_RU else "secondary",
         on_click=set_language,
         args=("he",),
         use_container_width=True,
-    )
+    ):
+        if IS_RU:
+            set_language("he")
+            st.rerun()
 with lang_bar_cols[2]:
-    st.button(
-        "Русский",
+    if st.button(
+        "✓ Русский" if IS_RU else "Русский",
         key="lang_btn_ru",
         type="primary" if IS_RU else "secondary",
         on_click=set_language,
         args=("ru",),
         use_container_width=True,
-    )
+    ):
+        if not IS_RU:
+            set_language("ru")
+            st.rerun()
 
 # --- באנר Hero עליון ---
 sync_badge_txt = (
@@ -1110,7 +1454,7 @@ st.markdown(
         f"""
         <div class="capow-hero" dir="{DIR_VAL}">
             <div class="hero-badge">{html.escape(sync_badge_txt)}</div>
-            <h1 class="hero-title">{html.escape(tr(LANG, 'page_title'))} <span class="hero-accent">CaPow 3.4</span> ⚡</h1>
+            <h1 class="hero-title">{html.escape(tr(LANG, 'page_title'))} <span class="hero-accent">CaPow 3.5</span> ⚡</h1>
             <p class="hero-sub">{html.escape(tr(LANG, 'hero_sub'))}</p>
         </div>
         """
@@ -1118,65 +1462,393 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- 4 כרטיסי KPI ---
+# --- סל הקניות החי בראש העמוד (כדי לראות מיד מה כבר בסל!) ---
 urgent_count = sum(1 for x in shopping_list if x.get("urgent"))
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    foot_1 = tr(LANG, "kpi_cart_urgent", n=urgent_count) if urgent_count else tr(LANG, "kpi_cart_ready")
+price_disp = f"₪{estimated_total_nis:,.2f}" if estimated_total_nis > 0 else "₪0.00"
+urgent_hdr_pill = (
+    f'<span class="top-cart-urgent-pill">{html.escape(app_tr("top_cart_urgent", n=urgent_count))}</span>'
+    if urgent_count
+    else ""
+)
+
+with st.container(border=True):
     st.markdown(
         compact_html(
             f"""
-            <div class="kpi-glass" dir="{DIR_VAL}">
-                <div class="kpi-top">{tr(LANG, 'kpi_cart_top')}</div>
-                <div class="kpi-num">{len(shopping_list)} {tr(LANG, 'kpi_cart_items')} ({total_units_in_cart} {tr(LANG, 'kpi_cart_units')})</div>
-                <div class="kpi-foot">{html.escape(foot_1)}</div>
+            <div class="top-cart-header" dir="{DIR_VAL}">
+                <div class="top-cart-title">
+                    <span>{html.escape(app_tr('top_cart_title'))}</span>
+                    <span class="top-cart-pill">{html.escape(app_tr('top_cart_count', items=len(shopping_list), units=total_units_in_cart))}</span>
+                    {urgent_hdr_pill}
+                </div>
+                <div class="top-cart-total">💰 {html.escape(app_tr('top_cart_est', price=price_disp))}</div>
             </div>
             """
         ),
         unsafe_allow_html=True,
     )
-with k2:
-    price_disp = f"₪{estimated_total_nis:,.2f}" if estimated_total_nis > 0 else "₪0.00"
-    st.markdown(
-        compact_html(
-            f"""
-            <div class="kpi-glass" dir="{DIR_VAL}">
-                <div class="kpi-top">{tr(LANG, 'kpi_est_top')}</div>
-                <div class="kpi-num">{price_disp}</div>
-                <div class="kpi-foot">{tr(LANG, 'kpi_est_foot')}</div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
+
+    if not enriched_cart:
+        st.markdown(
+            compact_html(f'<div class="top-cart-empty" dir="{DIR_VAL}">{html.escape(app_tr("top_cart_empty"))}</div>'),
+            unsafe_allow_html=True,
+        )
+    else:
+        top_cart_cols = st.columns(2)
+        for c_pos, prod in enumerate(enriched_cart):
+            orig_i = prod["_orig_idx"]
+            item_disp = disp_name(prod["item"])
+            thumb_inner = render_product_visual_html(
+                img_url=prod.get("thumb_url", ""),
+                alt_text=item_disp,
+                emoji=prod.get("emoji", "🛒"),
+                max_h=48,
+            )
+            urgent_badge = (
+                f'<span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:6px;font-size:0.73rem;font-weight:800;margin-inline-end:6px;">{tr(LANG, "urgent_pill")}</span>'
+                if prod.get("urgent")
+                else ""
+            )
+            reqs_raw = prod.get("requesters") or []
+            reqs_disp = [disp_name(str(x)) for x in reqs_raw]
+            req_html = (
+                f' • <span style="color:#1d4ed8;font-weight:700;">{html.escape(tr(LANG, "req_by", names=", ".join(reqs_disp)))}</span>'
+                if reqs_disp
+                else (f' • {tr(LANG, "votes_by", n=prod["votes"])}' if prod.get("votes", 1) > 1 else "")
+            )
+            price_html = (
+                f'<span style="color:#0052D4;font-weight:800;">₪{prod["line_total"]:.2f}</span> '
+                f'<span style="color:#64748b;font-size:0.76rem;">(₪{prod["unit_price"]:.2f} {tr(LANG, "per_unit")})</span>'
+                if prod.get("unit_price")
+                else f'<span style="color:#64748b;font-size:0.76rem;">{tr(LANG, "unpriced")}</span>'
+            )
+            promo_loc = disp_promo(prod["promo_text"]) if prod.get("promo_text") else ""
+            promo_sub = (
+                f' • <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:6px;font-weight:700;">🏷️ {html.escape(promo_loc)}</span>'
+                if promo_loc
+                else ""
+            )
+
+            with top_cart_cols[c_pos % 2]:
+                with st.container(border=True):
+                    tc_info, tc_ctrl = st.columns([3.2, 1.45])
+                    with tc_info:
+                        st.markdown(
+                            compact_html(
+                                f"""
+                                <div class="cart-row-flex" dir="{DIR_VAL}">
+                                    <div class="cart-thumb">{thumb_inner}</div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="font-size:0.95rem;font-weight:800;color:#0f172a;line-height:1.25;">
+                                            {urgent_badge}{html.escape(item_disp)} <span style="color:#2563eb;">×{prod['qty']}</span>
+                                        </div>
+                                        <div style="font-size:0.78rem;color:#475569;margin-top:3px;">
+                                            {price_html}{promo_sub}{req_html}
+                                        </div>
+                                    </div>
+                                </div>
+                                """
+                            ),
+                            unsafe_allow_html=True,
+                        )
+                    with tc_ctrl:
+                        b_dec, b_inc, b_del = st.columns(3)
+                        with b_dec:
+                            st.button(
+                                "➖",
+                                key=f"top_dec_{orig_i}",
+                                type="secondary",
+                                on_click=adjust_cart_item_qty,
+                                args=(orig_i, -1),
+                                use_container_width=True,
+                            )
+                        with b_inc:
+                            st.button(
+                                "➕",
+                                key=f"top_inc_{orig_i}",
+                                type="secondary",
+                                on_click=adjust_cart_item_qty,
+                                args=(orig_i, 1),
+                                use_container_width=True,
+                            )
+                        with b_del:
+                            st.button(
+                                "🗑️",
+                                key=f"top_del_{orig_i}",
+                                type="secondary",
+                                help=app_tr("del_item_help"),
+                                on_click=remove_cart_item,
+                                args=(orig_i,),
+                                use_container_width=True,
+                            )
+
+        deal_tips = analyze_cart_deals(enriched_cart)
+        for t_idx, tip in enumerate(deal_tips[:2]):
+            row_for_tip = enriched_cart[tip["cart_idx"]]
+            tip_name_disp = disp_name(tip["item_name"])
+            tip_promo_disp = disp_promo(tip["promo_text"])
+            d_c1, d_c2 = st.columns([4, 1.2])
+            with d_c1:
+                st.info(
+                    tr(
+                        LANG,
+                        "deal_opt_prefix",
+                        name=tip_name_disp,
+                        qty=row_for_tip.get("qty", 1),
+                        promo=tip_promo_disp,
+                        need=tip["need_more"],
+                    )
+                )
+            with d_c2:
+                st.write("")
+                st.button(
+                    tr(LANG, "deal_opt_btn", n=tip["need_more"]),
+                    key=f"deal_boost_{t_idx}_{tip['cart_idx']}",
+                    type="primary",
+                    on_click=adjust_cart_item_qty,
+                    args=(row_for_tip["_orig_idx"], tip["need_more"]),
+                    use_container_width=True,
+                )
+
+    # --- כפתור פתיחה/סגירה של אזור קניין בסופר (סגור כברירת מחדל!) ---
+    buyer_is_open = bool(st.session_state.get("buyer_area_open", False))
+    st.button(
+        app_tr("close_buyer_btn") if buyer_is_open else app_tr("open_buyer_btn"),
+        key="toggle_buyer_area_btn",
+        type="primary" if buyer_is_open else "secondary",
+        on_click=toggle_buyer_area,
+        use_container_width=True,
     )
-with k3:
-    promo_total = (shufersal_catalog or {}).get("items_on_promo", 0)
-    st.markdown(
-        compact_html(
-            f"""
-            <div class="kpi-glass" dir="{DIR_VAL}">
-                <div class="kpi-top">{tr(LANG, 'kpi_promo_top')}</div>
-                <div class="kpi-num">{tr(LANG, 'kpi_promo_val', n=f'{promo_total:,}')}</div>
-                <div class="kpi-foot">{tr(LANG, 'kpi_promo_foot')}</div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
-with k4:
-    branch_total = (shufersal_catalog or {}).get("total_items", len(shufersal_index))
-    st.markdown(
-        compact_html(
-            f"""
-            <div class="kpi-glass" dir="{DIR_VAL}">
-                <div class="kpi-top">{tr(LANG, 'kpi_cat_top')}</div>
-                <div class="kpi-num">{tr(LANG, 'kpi_cat_val', n=f'{branch_total:,}')}</div>
-                <div class="kpi-foot">{tr(LANG, 'kpi_cat_foot')}</div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
+
+    if buyer_is_open:
+        with st.container(border=True):
+            st.markdown(app_tr("buyer_panel_hdr"))
+            if not enriched_cart:
+                st.info(tr(LANG, "cart_empty"))
+            else:
+                if missing_in_branch_count > 0:
+                    st.warning(tr(LANG, "missing_warn", n=missing_in_branch_count))
+
+                tool_c1, tool_c2, tool_c3 = st.columns([1.5, 1.5, 1.4])
+                with tool_c1:
+                    cart_xlsx_bytes = safe_build_cart_excel_bytes(
+                        enriched_cart,
+                        store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
+                        lang_code=LANG,
+                    )
+                    st.download_button(
+                        tr(LANG, "dl_cart_xlsx"),
+                        data=cart_xlsx_bytes,
+                        file_name=f"capow_shopping_list_{LANG}_{now_ist_str('%Y%m%d')}.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        use_container_width=True,
+                    )
+                with tool_c2:
+                    wa_text = safe_format_whatsapp_summary(
+                        enriched_cart,
+                        total_estimated=estimated_total_nis,
+                        store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
+                        lang_code=LANG,
+                    )
+                    if hasattr(st, "popover"):
+                        with st.popover(tr(LANG, "wa_popover"), use_container_width=True):
+                            st.code(wa_text, language="markdown")
+                    else:
+                        with st.expander(tr(LANG, "wa_popover")):
+                            st.code(wa_text, language="markdown")
+                with tool_c3:
+                    group_by_aisle = st.toggle(tr(LANG, "buyer_toggle"), value=True, key="buyer_group_toggle")
+
+                st.caption(tr(LANG, "buyer_tip"))
+
+                checked_by_orig_idx: dict[int, bool] = {}
+                if group_by_aisle:
+                    grouped_dict: dict[str, list[dict[str, Any]]] = {}
+                    for row in enriched_cart:
+                        aisle_disp = translate_aisle_ru(row["aisle"]) if IS_RU else row["aisle"]
+                        grouped_dict.setdefault(aisle_disp, []).append(row)
+                    aisle_buckets = list(grouped_dict.items())
+                else:
+                    aisle_buckets = [(tr(LANG, "all_items_flat"), enriched_cart)]
+
+                for aisle_name, rows in aisle_buckets:
+                    st.markdown(f"##### {aisle_name}")
+                    for prod in rows:
+                        orig_i = prod["_orig_idx"]
+                        item_disp = disp_name(prod["item"])
+                        thumb_inner = render_product_visual_html(
+                            img_url=prod.get("thumb_url", ""),
+                            alt_text=item_disp,
+                            emoji=prod.get("emoji", "🛒"),
+                            max_h=46,
+                        )
+                        with st.container(border=True):
+                            r_chk, r_card, r_ctrl = st.columns([0.45, 3.6, 1.15])
+                            with r_chk:
+                                st.write("")
+                                checked_by_orig_idx[orig_i] = st.checkbox(
+                                    "✓",
+                                    key=f"buyer_chk_{orig_i}",
+                                    label_visibility="collapsed",
+                                )
+                            with r_card:
+                                urgent_badge = (
+                                    f'<span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:6px;font-size:0.74rem;font-weight:800;margin-inline-end:6px;">{tr(LANG, "urgent_pill")}</span>'
+                                    if prod.get("urgent")
+                                    else ""
+                                )
+                                reqs_raw = prod.get("requesters") or []
+                                reqs_disp = [disp_name(str(x)) for x in reqs_raw]
+                                req_html = (
+                                    f' • <span style="color:#1d4ed8;font-weight:700;">{html.escape(tr(LANG, "req_by", names=", ".join(reqs_disp)))}</span>'
+                                    if reqs_disp
+                                    else (f' • {tr(LANG, "votes_by", n=prod["votes"])}' if prod.get("votes", 1) > 1 else "")
+                                )
+                                price_html = (
+                                    f'<span style="color:#0052D4;font-weight:800;">₪{prod["line_total"]:.2f}</span> '
+                                    f'<span style="color:#64748b;font-size:0.78rem;">(₪{prod["unit_price"]:.2f} {tr(LANG, "per_unit")})</span>'
+                                    if prod.get("unit_price")
+                                    else f'<span style="color:#64748b;font-size:0.78rem;">{tr(LANG, "unpriced")}</span>'
+                                )
+                                promo_loc = disp_promo(prod["promo_text"]) if prod.get("promo_text") else ""
+                                promo_sub = (
+                                    f' • <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:6px;font-weight:700;">🏷️ {html.escape(promo_loc)}</span>'
+                                    if promo_loc
+                                    else ""
+                                )
+                                alt_sub = ""
+                                if prod.get("in_stock") is False and prod.get("alternatives"):
+                                    alts_str = ", ".join(
+                                        f"{disp_name(a['name'])} (₪{a['price']:.2f})" for a in prod["alternatives"][:2]
+                                    )
+                                    alt_sub = f'<div style="font-size:0.76rem;color:#b45309;margin-top:2px;">{html.escape(tr(LANG, "alts_avail", alts=alts_str))}</div>'
+
+                                st.markdown(
+                                    compact_html(
+                                        f"""
+                                        <div class="cart-row-flex" dir="{DIR_VAL}">
+                                            <div class="cart-thumb">{thumb_inner}</div>
+                                            <div style="flex:1;">
+                                                <div style="font-size:1rem;font-weight:800;color:#0f172a;">
+                                                    {urgent_badge}{html.escape(item_disp)} <span style="color:#2563eb;">×{prod['qty']}</span>
+                                                </div>
+                                                <div style="font-size:0.81rem;color:#475569;margin-top:2px;">
+                                                    {price_html}{promo_sub}{req_html} • 📅 {html.escape(prod.get('date', ''))}
+                                                </div>
+                                                {alt_sub}
+                                            </div>
+                                        </div>
+                                        """
+                                    ),
+                                    unsafe_allow_html=True,
+                                )
+                            with r_ctrl:
+                                st.write("")
+                                m_col, p_col = st.columns(2)
+                                with m_col:
+                                    st.button(
+                                        "➖",
+                                        key=f"dec_c_{orig_i}",
+                                        type="secondary",
+                                        on_click=adjust_cart_item_qty,
+                                        args=(orig_i, -1),
+                                        use_container_width=True,
+                                    )
+                                with p_col:
+                                    st.button(
+                                        "➕",
+                                        key=f"inc_c_{orig_i}",
+                                        type="secondary",
+                                        on_click=adjust_cart_item_qty,
+                                        args=(orig_i, 1),
+                                        use_container_width=True,
+                                    )
+
+                checked_count = sum(1 for v in checked_by_orig_idx.values() if v)
+                if checked_count > 0:
+                    st.progress(
+                        checked_count / max(1, len(enriched_cart)),
+                        text=tr(LANG, "collected_prog", done=checked_count, total=len(enriched_cart)),
+                    )
+
+                with st.container(border=True):
+                    b_col1, b_col2, b_col3 = st.columns([1.9, 1.35, 1.35])
+                    with b_col1:
+                        buyer_password_input = st.text_input(
+                            tr(LANG, "buyer_pwd_lbl"),
+                            type="password",
+                            key="buyer_pwd_input",
+                        )
+                    with b_col2:
+                        st.write("")
+                        st.write("")
+                        if st.button(tr(LANG, "buyer_submit"), key="buyer_clean_checked_btn", type="primary", use_container_width=True):
+                            if buyer_password_input == BUYER_PASSWORD:
+                                remaining_items = []
+                                bought_records = []
+                                bought_ts = now_ist_str("%d/%m/%Y %H:%M")
+
+                                for orig_idx, raw_prod in enumerate(shopping_list):
+                                    if checked_by_orig_idx.get(orig_idx, False):
+                                        bought_records.append(
+                                            {
+                                                "item": raw_prod.get("item", ""),
+                                                "base_name": raw_prod.get("base_name", ""),
+                                                "emoji": raw_prod.get("emoji", "📦"),
+                                                "qty": raw_prod.get("qty", 1),
+                                                "bought_at": bought_ts,
+                                            }
+                                        )
+                                    else:
+                                        remaining_items.append(raw_prod)
+
+                                db_data["shopping_list"] = remaining_items
+                                db_data.setdefault("purchase_history", []).extend(bought_records)
+                                ok, save_msg = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                                if ok:
+                                    st.session_state["pending_toast"] = (
+                                        tr(LANG, "toast_cart_cleaned", n=len(bought_records)),
+                                        "✅",
+                                    )
+                                    st.rerun()
+                                else:
+                                    st.error(save_msg)
+                            elif buyer_password_input == "":
+                                st.warning(tr(LANG, "buyer_pwd_empty"))
+                            else:
+                                st.error(tr(LANG, "buyer_pwd_wrong"))
+                    with b_col3:
+                        st.write("")
+                        st.write("")
+                        if st.button(app_tr("buyer_clear_all"), key="buyer_clear_all_btn", type="secondary", use_container_width=True):
+                            if buyer_password_input == BUYER_PASSWORD:
+                                bought_ts = now_ist_str("%d/%m/%Y %H:%M")
+                                bought_records = [
+                                    {
+                                        "item": raw_prod.get("item", ""),
+                                        "base_name": raw_prod.get("base_name", ""),
+                                        "emoji": raw_prod.get("emoji", "📦"),
+                                        "qty": raw_prod.get("qty", 1),
+                                        "bought_at": bought_ts,
+                                    }
+                                    for raw_prod in shopping_list
+                                ]
+                                db_data["shopping_list"] = []
+                                db_data.setdefault("purchase_history", []).extend(bought_records)
+                                ok, save_msg = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                                if ok:
+                                    st.session_state["buyer_area_open"] = False
+                                    st.session_state["pending_toast"] = (
+                                        app_tr("toast_all_cleared", n=len(bought_records)),
+                                        "✅",
+                                    )
+                                    st.rerun()
+                                else:
+                                    st.error(save_msg)
+                            elif buyer_password_input == "":
+                                st.warning(tr(LANG, "buyer_pwd_empty"))
+                            else:
+                                st.error(tr(LANG, "buyer_pwd_wrong"))
 
 st.write("")
 
@@ -1277,7 +1949,6 @@ with tab_supermarket:
     for f_idx, fam in enumerate(SMART_FAMILIES):
         fid = fam["id"]
         f_title_disp, f_sub_disp, _ = disp_family_meta(fam)
-        f_stat = family_stats.get(fid, {"total": 0, "promos": 0, "brands": 0})
         hero_img = FAMILY_HERO_IMAGES.get(fid, "")
         cat_vis_html = render_product_visual_html(
             img_url=hero_img,
@@ -1286,12 +1957,6 @@ with tab_supermarket:
             brand_or_label=f_title_disp,
             max_h=96,
         )
-        promo_chip = (
-            f' • <span style="color:#ea580c;">{tr(LANG, "dept_promos", n=f_stat["promos"])}</span>'
-            if f_stat.get("promos", 0) > 0
-            else ""
-        )
-        counts_txt = tr(LANG, "dept_counts", total=f_stat["total"], brands=f_stat["brands"])
 
         with shelf_cols[f_idx % 4]:
             with st.container(border=True):
@@ -1302,7 +1967,6 @@ with tab_supermarket:
                             <div class="cat-img-wrap">{cat_vis_html}</div>
                             <div class="cat-title">{fam['emoji']} {html.escape(f_title_disp)}</div>
                             <div class="cat-sub">{html.escape(f_sub_disp)}</div>
-                            <div class="cat-count-pill">{counts_txt}{promo_chip}</div>
                         </div>
                         """
                     ),
@@ -1505,233 +2169,6 @@ with tab_smart_deals:
 
 st.divider()
 
-# --- אזור עגלת הקניות הוויזואלית + מצב קניין בסופר ---
-c_hdr1, c_hdr2 = st.columns([2.6, 1.4])
-with c_hdr1:
-    st.markdown(tr(LANG, "cart_hdr"))
-with c_hdr2:
-    group_by_aisle = st.toggle(tr(LANG, "buyer_toggle"), value=True)
-
-if enriched_cart:
-    deal_tips = analyze_cart_deals(enriched_cart)
-    for t_idx, tip in enumerate(deal_tips[:3]):
-        row_for_tip = enriched_cart[tip["cart_idx"]]
-        tip_name_disp = disp_name(tip["item_name"])
-        tip_promo_disp = disp_promo(tip["promo_text"])
-        d_c1, d_c2 = st.columns([4, 1.2])
-        with d_c1:
-            st.info(
-                tr(
-                    LANG,
-                    "deal_opt_prefix",
-                    name=tip_name_disp,
-                    qty=row_for_tip.get("qty", 1),
-                    promo=tip_promo_disp,
-                    need=tip["need_more"],
-                )
-            )
-        with d_c2:
-            st.write("")
-            st.button(
-                tr(LANG, "deal_opt_btn", n=tip["need_more"]),
-                key=f"deal_boost_{t_idx}_{tip['cart_idx']}",
-                type="primary",
-                on_click=adjust_cart_item_qty,
-                args=(row_for_tip["_orig_idx"], tip["need_more"]),
-                use_container_width=True,
-            )
-
-    if missing_in_branch_count > 0:
-        st.warning(tr(LANG, "missing_warn", n=missing_in_branch_count))
-
-    tool_c1, tool_c2 = st.columns(2)
-    with tool_c1:
-        cart_xlsx_bytes = build_cart_excel_bytes(
-            enriched_cart,
-            store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
-            lang=LANG,
-        )
-        st.download_button(
-            tr(LANG, "dl_cart_xlsx"),
-            data=cart_xlsx_bytes,
-            file_name=f"capow_shopping_list_{LANG}_{now_ist_str('%Y%m%d')}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
-        )
-    with tool_c2:
-        with st.popover(tr(LANG, "wa_popover"), use_container_width=True):
-            wa_text = format_whatsapp_summary(
-                enriched_cart,
-                total_estimated=estimated_total_nis,
-                store_name=(shufersal_catalog or {}).get("store_name", DEFAULT_STORE_NAME),
-                lang=LANG,
-            )
-            st.code(wa_text, language="markdown")
-
-    st.caption(tr(LANG, "buyer_tip"))
-
-    checked_by_orig_idx: dict[int, bool] = {}
-    aisle_buckets: list[tuple[str, list[dict[str, Any]]]] = []
-    if group_by_aisle:
-        grouped_dict: dict[str, list[dict[str, Any]]] = {}
-        for row in enriched_cart:
-            aisle_disp = translate_aisle_ru(row["aisle"]) if IS_RU else row["aisle"]
-            grouped_dict.setdefault(aisle_disp, []).append(row)
-        aisle_buckets = list(grouped_dict.items())
-    else:
-        aisle_buckets = [(tr(LANG, "all_items_flat"), enriched_cart)]
-
-    for aisle_name, rows in aisle_buckets:
-        st.markdown(f"##### {aisle_name}")
-        for prod in rows:
-            orig_i = prod["_orig_idx"]
-            item_disp = disp_name(prod["item"])
-            thumb_inner = render_product_visual_html(
-                img_url=prod.get("thumb_url", ""),
-                alt_text=item_disp,
-                emoji=prod.get("emoji", "🛒"),
-                max_h=50,
-            )
-
-            with st.container(border=True):
-                r_chk, r_card, r_ctrl = st.columns([0.45, 3.6, 1.15])
-                with r_chk:
-                    st.write("")
-                    checked_by_orig_idx[orig_i] = st.checkbox(
-                        "✓",
-                        key=f"buyer_chk_{orig_i}",
-                        label_visibility="collapsed",
-                    )
-                with r_card:
-                    urgent_badge = (
-                        f'<span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:6px;font-size:0.74rem;font-weight:800;margin-inline-end:6px;">{tr(LANG, "urgent_pill")}</span>'
-                        if prod.get("urgent")
-                        else ""
-                    )
-                    reqs = prod.get("requesters") or []
-                    req_html = (
-                        f' • <span style="color:#1d4ed8;font-weight:700;">{html.escape(tr(LANG, "req_by", names=", ".join(reqs)))}</span>'
-                        if reqs
-                        else (f' • {tr(LANG, "votes_by", n=prod["votes"])}' if prod.get("votes", 1) > 1 else "")
-                    )
-                    price_html = (
-                        f'<span style="color:#0052D4;font-weight:800;">₪{prod["line_total"]:.2f}</span> '
-                        f'<span style="color:#64748b;font-size:0.78rem;">(₪{prod["unit_price"]:.2f} {tr(LANG, "per_unit")})</span>'
-                        if prod.get("unit_price")
-                        else f'<span style="color:#64748b;font-size:0.78rem;">{tr(LANG, "unpriced")}</span>'
-                    )
-                    promo_loc = disp_promo(prod["promo_text"]) if prod.get("promo_text") else ""
-                    promo_sub = (
-                        f' • <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:6px;font-weight:700;">🏷️ {html.escape(promo_loc)}</span>'
-                        if promo_loc
-                        else ""
-                    )
-                    alt_sub = ""
-                    if prod.get("in_stock") is False and prod.get("alternatives"):
-                        alts_str = ", ".join(
-                            f"{disp_name(a['name'])} (₪{a['price']:.2f})" for a in prod["alternatives"][:2]
-                        )
-                        alt_sub = f'<div style="font-size:0.76rem;color:#b45309;margin-top:2px;">{html.escape(tr(LANG, "alts_avail", alts=alts_str))}</div>'
-
-                    st.markdown(
-                        compact_html(
-                            f"""
-                            <div class="cart-row-flex" dir="{DIR_VAL}">
-                                <div class="cart-thumb">{thumb_inner}</div>
-                                <div style="flex:1;">
-                                    <div style="font-size:1rem;font-weight:800;color:#0f172a;">
-                                        {urgent_badge}{html.escape(item_disp)} <span style="color:#2563eb;">×{prod['qty']}</span>
-                                    </div>
-                                    <div style="font-size:0.81rem;color:#475569;margin-top:2px;">
-                                        {price_html}{promo_sub}{req_html} • 📅 {html.escape(prod.get('date', ''))}
-                                    </div>
-                                    {alt_sub}
-                                </div>
-                            </div>
-                            """
-                        ),
-                        unsafe_allow_html=True,
-                    )
-                with r_ctrl:
-                    st.write("")
-                    m_col, p_col = st.columns(2)
-                    with m_col:
-                        st.button(
-                            "➖",
-                            key=f"dec_c_{orig_i}",
-                            type="secondary",
-                            on_click=adjust_cart_item_qty,
-                            args=(orig_i, -1),
-                            use_container_width=True,
-                        )
-                    with p_col:
-                        st.button(
-                            "➕",
-                            key=f"inc_c_{orig_i}",
-                            type="secondary",
-                            on_click=adjust_cart_item_qty,
-                            args=(orig_i, 1),
-                            use_container_width=True,
-                        )
-
-    checked_count = sum(1 for v in checked_by_orig_idx.values() if v)
-    if checked_count > 0:
-        st.progress(
-            checked_count / max(1, len(enriched_cart)),
-            text=tr(LANG, "collected_prog", done=checked_count, total=len(enriched_cart)),
-        )
-
-    with st.container(border=True):
-        b_col1, b_col2 = st.columns([2.2, 1.4])
-        with b_col1:
-            buyer_password_input = st.text_input(
-                tr(LANG, "buyer_pwd_lbl"),
-                type="password",
-                key="buyer_pwd_input",
-            )
-        with b_col2:
-            st.write("")
-            st.write("")
-            if st.button(tr(LANG, "buyer_submit"), type="primary", use_container_width=True):
-                if buyer_password_input == BUYER_PASSWORD:
-                    remaining_items = []
-                    bought_records = []
-                    bought_ts = now_ist_str("%d/%m/%Y %H:%M")
-
-                    for orig_idx, raw_prod in enumerate(shopping_list):
-                        if checked_by_orig_idx.get(orig_idx, False):
-                            bought_records.append(
-                                {
-                                    "item": raw_prod.get("item", ""),
-                                    "base_name": raw_prod.get("base_name", ""),
-                                    "emoji": raw_prod.get("emoji", "📦"),
-                                    "qty": raw_prod.get("qty", 1),
-                                    "bought_at": bought_ts,
-                                }
-                            )
-                        else:
-                            remaining_items.append(raw_prod)
-
-                    db_data["shopping_list"] = remaining_items
-                    db_data.setdefault("purchase_history", []).extend(bought_records)
-                    ok, save_msg = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
-                    if ok:
-                        st.session_state["pending_toast"] = (
-                            tr(LANG, "toast_cart_cleaned", n=len(bought_records)),
-                            "✅",
-                        )
-                        st.rerun()
-                    else:
-                        st.error(save_msg)
-                elif buyer_password_input == "":
-                    st.warning(tr(LANG, "buyer_pwd_empty"))
-                else:
-                    st.error(tr(LANG, "buyer_pwd_wrong"))
-else:
-    st.info(tr(LANG, "cart_empty"))
-
-st.divider()
-
 # --- תיבת סנכרון ואקסל מלא של שופרסל רחוב האנרגיה 77 ---
 with st.expander(tr(LANG, "sync_exp"), expanded=False):
     if shufersal_catalog:
@@ -1921,5 +2358,5 @@ with st.expander(tr(LANG, "diag_exp")):
 
     logs_txt = read_logs()
     if logs_txt:
-        disp_logs = translate_logs_ru(logs_txt) if IS_RU else logs_txt
+        disp_logs = translate_logs_safe(logs_txt) if IS_RU else logs_txt
         st.text_area(tr(LANG, "logs_lbl"), disp_logs, height=140, disabled=True)
