@@ -1055,93 +1055,162 @@ def format_whatsapp_summary(
     enriched_cart: list[dict[str, Any]],
     total_estimated: float,
     store_name: str,
+    lang: str = "he",
 ) -> str:
-    lines = [
-        "⚡ *רשימת קניות — המקרר החכם של CaPow*",
-        f"📍 סניף יעד: {store_name}",
-        f"🗓️ הופק ב: {datetime.datetime.now().strftime('%d/%m/%Y %H:%M')}",
-        "",
-    ]
+    from i18n import tr, translate_aisle_ru, translate_product_name_ru
+
+    is_ru = lang == "ru"
+    ts_now = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
+    if is_ru:
+        lines = [
+            "⚡ *Список покупок — Умный холодильник CaPow*",
+            f"📍 Филиал: {tr('ru', 'store_name_disp')}",
+            f"🗓️ Создано: {ts_now}",
+            "",
+        ]
+    else:
+        lines = [
+            "⚡ *רשימת קניות — המקרר החכם של CaPow*",
+            f"📍 סניף יעד: {store_name}",
+            f"🗓️ הופק ב: {ts_now}",
+            "",
+        ]
+
     by_aisle: dict[str, list[dict[str, Any]]] = {}
     for row in enriched_cart:
         by_aisle.setdefault(row["aisle"], []).append(row)
 
     for aisle, items in by_aisle.items():
-        lines.append(f"*{aisle}:*")
+        aisle_disp = translate_aisle_ru(aisle) if is_ru else aisle
+        lines.append(f"*{aisle_disp}:*")
         for r in items:
             urgent_prefix = "🚨 " if r.get("urgent") else "• "
             qty_txt = f" ×{r['qty']}" if r.get("qty", 1) > 1 else ""
             price_txt = f" (~₪{r['line_total']:.2f})" if r.get("unit_price") else ""
             reqs = r.get("requesters") or []
-            req_txt = f" [ביקשו: {', '.join(reqs)}]" if reqs else ""
-            stock_warn = " ⚠️ [לא נמצא בקטלוג הסניף]" if r.get("in_stock") is False else ""
-            lines.append(f"{urgent_prefix}{r['item']}{qty_txt}{price_txt}{req_txt}{stock_warn}")
+            if is_ru:
+                item_disp = translate_product_name_ru(r.get("item", ""))
+                ru_reqs = [translate_product_name_ru(str(x)) for x in reqs]
+                req_txt = f" [просили: {', '.join(ru_reqs)}]" if ru_reqs else ""
+                stock_warn = " ⚠️ [нет в каталоге филиала]" if r.get("in_stock") is False else ""
+            else:
+                item_disp = r.get("item", "")
+                req_txt = f" [ביקשו: {', '.join(reqs)}]" if reqs else ""
+                stock_warn = " ⚠️ [לא נמצא בקטלוג הסניף]" if r.get("in_stock") is False else ""
+            lines.append(f"{urgent_prefix}{item_disp}{qty_txt}{price_txt}{req_txt}{stock_warn}")
         lines.append("")
 
     if total_estimated > 0:
-        lines.append(f"💰 *סה\"כ אומדן משוער בסניף: ₪{total_estimated:.2f}*")
+        if is_ru:
+            lines.append(f"💰 *Ориентировочная сумма в филиале: ₪{total_estimated:.2f}*")
+        else:
+            lines.append(f"💰 *סה\"כ אומדן משוער בסניף: ₪{total_estimated:.2f}*")
     return "\n".join(lines)
 
 
 def build_cart_excel_bytes(
     enriched_cart: list[dict[str, Any]],
     store_name: str,
+    lang: str = "he",
 ) -> bytes:
     import openpyxl
     from openpyxl.styles import Alignment, Font, PatternFill
+    from i18n import translate_aisle_ru, translate_product_name_ru, translate_promo_ru
 
+    _ = store_name
+    is_ru = lang == "ru"
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "רשימת קניות CaPow"
-    ws.sheet_view.rightToLeft = True
+    ws.title = "Список покупок CaPow" if is_ru else "רשימת קניות CaPow"
+    ws.sheet_view.rightToLeft = not is_ru
 
-    headers = [
-        "מחלקה בסופר",
-        "מוצר מבוקש במשרד",
-        "כמות",
-        "דחוף",
-        "מבקשים בצוות",
-        "קיים בשופרסל האנרגיה 77",
-        "מוצר תואם בסניף",
-        "ברקוד",
-        "מחיר יחידה (₪)",
-        "סה\"כ משוער (₪)",
-        "מבצע פעיל בסניף",
-    ]
+    headers = (
+        [
+            "Отдел супермаркета",
+            "Товар для офиса",
+            "Кол-во",
+            "Срочность",
+            "Кто просил",
+            "Наличие в Shufersal 90",
+            "Товар в филиале",
+            "Штрихкод",
+            "Цена за ед. (₪)",
+            "Сумма (₪)",
+            "Акция в филиале",
+        ]
+        if is_ru
+        else [
+            "מחלקה בסופר",
+            "מוצר מבוקש במשרד",
+            "כמות",
+            "דחוף",
+            "מבקשים בצוות",
+            "קיים בשופרסל האנרגיה 77",
+            "מוצר תואם בסניף",
+            "ברקוד",
+            "מחיר יחידה (₪)",
+            "סה\"כ משוער (₪)",
+            "מבצע פעיל בסניף",
+        ]
+    )
     ws.append(headers)
 
     header_fill = PatternFill(start_color="0052D4", end_color="0052D4", fill_type="solid")
     header_font = Font(bold=True, color="FFFFFF", name="Arial", size=11)
+    align_dir = "left" if is_ru else "right"
     for idx in range(1, len(headers) + 1):
         c = ws.cell(row=1, column=idx)
         c.fill = header_fill
         c.font = header_font
-        c.alignment = Alignment(horizontal="right", vertical="center")
+        c.alignment = Alignment(horizontal=align_dir, vertical="center")
 
     for row in enriched_cart:
-        stock_str = (
-            "כן"
-            if row.get("in_stock") is True
-            else ("לא נמצא בסניף" if row.get("in_stock") is False else "טרם סונכרן")
-        )
-        ws.append(
-            [
-                row.get("aisle", ""),
-                row.get("item", ""),
-                row.get("qty", 1),
-                "כן 🚨" if row.get("urgent") else "רגיל",
-                ", ".join(row.get("requesters") or []),
-                stock_str,
-                row.get("matched_name", ""),
-                row.get("matched_code", ""),
-                row.get("unit_price") or "",
-                round(row["line_total"], 2) if row.get("line_total") else "",
-                row.get("promo_text", ""),
-            ]
-        )
+        if is_ru:
+            stock_str = (
+                "Да"
+                if row.get("in_stock") is True
+                else ("Нет в филиале" if row.get("in_stock") is False else "Не синхр.")
+            )
+            ru_reqs = [translate_product_name_ru(str(x)) for x in (row.get("requesters") or [])]
+            ws.append(
+                [
+                    translate_aisle_ru(row.get("aisle", "")),
+                    translate_product_name_ru(row.get("item", "")),
+                    row.get("qty", 1),
+                    "Срочно 🚨" if row.get("urgent") else "Обычно",
+                    ", ".join(ru_reqs),
+                    stock_str,
+                    translate_product_name_ru(row.get("matched_name", "")),
+                    row.get("matched_code", ""),
+                    row.get("unit_price") or "",
+                    round(row["line_total"], 2) if row.get("line_total") else "",
+                    translate_promo_ru(row.get("promo_text", "")),
+                ]
+            )
+        else:
+            stock_str = (
+                "כן"
+                if row.get("in_stock") is True
+                else ("לא נמצא בסניף" if row.get("in_stock") is False else "טרם סונכרן")
+            )
+            ws.append(
+                [
+                    row.get("aisle", ""),
+                    row.get("item", ""),
+                    row.get("qty", 1),
+                    "כן 🚨" if row.get("urgent") else "רגיל",
+                    ", ".join(row.get("requesters") or []),
+                    stock_str,
+                    row.get("matched_name", ""),
+                    row.get("matched_code", ""),
+                    row.get("unit_price") or "",
+                    round(row["line_total"], 2) if row.get("line_total") else "",
+                    row.get("promo_text", ""),
+                ]
+            )
 
     ws.freeze_panes = "A2"
-    widths = [24, 30, 8, 10, 18, 20, 34, 16, 15, 15, 32]
+    widths = [26, 32, 9, 12, 18, 22, 36, 16, 15, 15, 32]
     for idx, w in enumerate(widths, start=1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(idx)].width = w
 
