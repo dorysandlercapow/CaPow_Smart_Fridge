@@ -10,8 +10,9 @@ import streamlit as st
 
 from image_resolver import (
     FAMILY_HERO_IMAGES,
-    build_svg_placeholder_data_uri,
     get_product_image_fast,
+    render_inline_svg_illustration,
+    render_product_visual_html,
     resolve_images_for_items,
 )
 from shufersal_sync import (
@@ -52,6 +53,15 @@ from storage import (
     save_all_data,
 )
 
+
+def compact_html(raw_html: str) -> str:
+    """
+    Collapse multi-line indented HTML into a single clean HTML block starting at column 0.
+    Prevents CommonMark from EVER misinterpreting 4-space indented HTML lines as <pre><code> blocks!
+    """
+    return " ".join(line.strip() for line in raw_html.splitlines() if line.strip())
+
+
 # --- הגדרות עמוד ---
 st.set_page_config(
     page_title="CaPow Smart Fridge 3.0 ⚡",
@@ -62,382 +72,273 @@ st.set_page_config(
 
 # --- עיצוב Ultra-Visual Supermarket UX (RTL + Glassmorphism + הגנה על Material Icons) ---
 st.markdown(
-    """
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap');
-
-    [data-testid="stHeader"] {
-        background: transparent !important;
-    }
-    footer {
-        visibility: hidden !important;
-    }
-
-    .stApp {
-        background: linear-gradient(180deg, #f4f8ff 0%, #f8fafc 45%, #ffffff 100%);
-        direction: rtl;
-        font-family: 'Heebo', sans-serif;
-    }
-
-    .stApp .block-container {
-        max-width: 1200px !important;
-        padding-top: 1.4rem !important;
-        padding-bottom: 3.5rem !important;
-        direction: rtl;
-    }
-
-    /* שמירה על פונט Heebo מבלי לפגוע באייקוני Material Symbols של Streamlit */
-    .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
-    .stApp label, .stApp input, .stApp textarea, .stApp button, .stMarkdown {
-        font-family: 'Heebo', sans-serif !important;
-    }
-
-    [data-testid="stIconMaterial"], .material-symbols-rounded, span[translate="no"] {
-        font-family: 'Material Symbols Rounded' !important;
-        direction: ltr !important;
-    }
-
-    /* RTL לתיבות קלט ודיאלוגים */
-    div[data-baseweb="select"], div[data-baseweb="base-input"] input,
-    div[role="dialog"] {
-        direction: rtl !important;
-    }
-
-    div[data-baseweb="base-input"] > div, div[data-baseweb="select"] > div {
-        border-radius: 12px !important;
-        border: 1.5px solid #dbe3f0 !important;
-        background-color: #ffffff !important;
-        transition: all 0.2s ease !important;
-    }
-
-    div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > div:focus-within {
-        border-color: #2563eb !important;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
-    }
-
-    /* היררכיית כפתורים מודרנית: Primary חשמלי מול Secondary זכוכית נקייה */
-    .stButton > button[kind="primary"],
-    .stFormSubmitButton > button {
-        background: linear-gradient(135deg, #0052D4 0%, #2563eb 55%, #38bdf8 100%) !important;
-        color: #ffffff !important;
-        border: none !important;
-        border-radius: 12px !important;
-        padding: 0.52rem 1rem !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.01em;
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24) !important;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    }
-
-    .stButton > button[kind="primary"]:hover,
-    .stFormSubmitButton > button:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34) !important;
-        color: #ffffff !important;
-    }
-
-    .stButton > button[kind="secondary"] {
-        background: #ffffff !important;
-        color: #1e3a8a !important;
-        border: 1.5px solid #dbeafe !important;
-        border-radius: 12px !important;
-        padding: 0.46rem 0.9rem !important;
-        font-weight: 700 !important;
-        transition: all 0.18s ease !important;
-    }
-
-    .stButton > button[kind="secondary"]:hover {
-        background: #eff6ff !important;
-        border-color: #60a5fa !important;
-        transform: translateY(-1px) !important;
-        color: #1d4ed8 !important;
-    }
-
-    /* באנר עליון ממותג CaPow */
-    .capow-hero {
-        background: linear-gradient(135deg, #0b192c 0%, #0f2c59 52%, #0052D4 100%);
-        border-radius: 22px;
-        padding: 24px 28px;
-        color: #ffffff;
-        box-shadow: 0 14px 34px rgba(15, 44, 89, 0.18);
-        position: relative;
-        overflow: hidden;
-        margin-bottom: 16px;
-    }
-
-    .capow-hero::after {
-        content: "";
-        position: absolute;
-        left: -60px;
-        top: -60px;
-        width: 220px;
-        height: 220px;
-        background: radial-gradient(circle, rgba(56,189,248,0.32) 0%, rgba(56,189,248,0) 70%);
-        pointer-events: none;
-    }
-
-    .hero-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #e0f2fe;
-        border-radius: 999px;
-        padding: 4px 12px;
-        font-size: 0.8rem;
-        font-weight: 700;
-        margin-bottom: 8px;
-    }
-
-    .hero-title {
-        font-size: 2.05rem;
-        font-weight: 900;
-        margin: 0;
-        line-height: 1.2;
-        color: #ffffff;
-    }
-
-    .hero-accent {
-        background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 50%, #a5f3fc 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .hero-sub {
-        color: #cbd5e1;
-        font-size: 0.96rem;
-        margin-top: 6px;
-        margin-bottom: 0;
-    }
-
-    /* כרטיסי מדדים עליונים */
-    .kpi-glass {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 14px 16px;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-        text-align: right;
-        height: 100%;
-    }
-    .kpi-top {
-        font-size: 0.8rem;
-        font-weight: 700;
-        color: #64748b;
-        margin-bottom: 4px;
-    }
-    .kpi-num {
-        font-size: 1.45rem;
-        font-weight: 900;
-        color: #0f172a;
-        line-height: 1.2;
-    }
-    .kpi-foot {
-        font-size: 0.74rem;
-        color: #2563eb;
-        font-weight: 600;
-        margin-top: 3px;
-    }
-
-    /* כרטיס קטגוריה ויזואלי בסופר */
-    .cat-shelf-card {
-        text-align: center;
-        padding: 4px 4px 6px 4px;
-    }
-    .cat-img-wrap {
-        height: 112px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: radial-gradient(circle at 50% 45%, #ffffff 50%, #eff6ff 100%);
-        border-radius: 14px;
-        margin-bottom: 10px;
-        padding: 8px;
-        position: relative;
-        overflow: hidden;
-    }
-    .cat-img-wrap img {
-        max-height: 96px;
-        max-width: 92%;
-        object-fit: contain;
-        filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.10));
-        transition: transform 0.25s ease;
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"]:hover .cat-img-wrap img {
-        transform: scale(1.07);
-    }
-    .cat-title {
-        font-size: 1.06rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-bottom: 2px;
-    }
-    .cat-sub {
-        font-size: 0.77rem;
-        color: #64748b;
-        min-height: 34px;
-        line-height: 1.3;
-        margin-bottom: 6px;
-    }
-    .cat-count-pill {
-        display: inline-block;
-        background: #eff6ff;
-        color: #1d4ed8;
-        border: 1px solid #bfdbfe;
-        border-radius: 999px;
-        padding: 2px 9px;
-        font-size: 0.73rem;
-        font-weight: 700;
-        margin-bottom: 6px;
-    }
-
-    /* כרטיס מוצר ויזואלי בסגנון Shufersal Online / Wolt Market */
-    .prod-stage {
-        height: 136px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: radial-gradient(circle at 50% 45%, #ffffff 58%, #f1f5f9 100%);
-        border-radius: 14px;
-        padding: 10px;
-        margin-bottom: 8px;
-        position: relative;
-        overflow: hidden;
-    }
-    .prod-stage img {
-        max-height: 116px;
-        max-width: 90%;
-        object-fit: contain;
-        filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.09));
-        transition: transform 0.22s ease;
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img {
-        transform: scale(1.06);
-    }
-    .badge-promo-top {
-        position: absolute;
-        top: 7px;
-        right: 7px;
-        background: linear-gradient(135deg, #f59e0b, #ea580c);
-        color: #ffffff;
-        font-size: 0.7rem;
-        font-weight: 800;
-        padding: 2px 8px;
-        border-radius: 999px;
-        box-shadow: 0 2px 6px rgba(234, 88, 12, 0.28);
-        z-index: 2;
-    }
-    .badge-incart-top {
-        position: absolute;
-        top: 7px;
-        left: 7px;
-        background: #16a34a;
-        color: #ffffff;
-        font-size: 0.7rem;
-        font-weight: 800;
-        padding: 2px 8px;
-        border-radius: 999px;
-        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
-        z-index: 2;
-    }
-    .prod-brand-pill {
-        display: inline-block;
-        background: #f1f5f9;
-        color: #334155;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 1px 8px;
-        border-radius: 6px;
-        margin-bottom: 4px;
-    }
-    .prod-title {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: #0f172a;
-        line-height: 1.28;
-        min-height: 38px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        margin-bottom: 4px;
-    }
-    .prod-meta-row {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        margin-top: 4px;
-        margin-bottom: 6px;
-    }
-    .prod-price {
-        font-size: 1.14rem;
-        font-weight: 900;
-        color: #0052D4;
-    }
-    .prod-weight {
-        font-size: 0.75rem;
-        color: #64748b;
-        font-weight: 500;
-    }
-    .prod-promo-desc {
-        background: #fffbeb;
-        border: 1px solid #fde68a;
-        color: #92400e;
-        border-radius: 8px;
-        padding: 3px 7px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        margin-bottom: 6px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    /* כרטיס שורה בעגלת הקניות עם תמונה ממוזערת */
-    .cart-row-flex {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        direction: rtl;
-    }
-    .cart-thumb {
-        width: 62px;
-        height: 62px;
-        min-width: 62px;
-        border-radius: 12px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4px;
-    }
-    .cart-thumb img {
-        max-width: 52px;
-        max-height: 52px;
-        object-fit: contain;
-    }
-
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-radius: 16px !important;
-        border: 1px solid #e2e8f0 !important;
-        background: #ffffff !important;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-        border-color: #bfdbfe !important;
-        box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08) !important;
-    }
-
-    div[data-testid="stAlert"] {
-        direction: rtl;
-        border-radius: 14px !important;
-    }
-</style>
-""",
+    """<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap');
+[data-testid="stHeader"] { background: transparent !important; }
+footer { visibility: hidden !important; }
+.stApp {
+    background: linear-gradient(180deg, #f4f8ff 0%, #f8fafc 45%, #ffffff 100%);
+    direction: rtl;
+    font-family: 'Heebo', sans-serif;
+}
+.stApp .block-container {
+    max-width: 1200px !important;
+    padding-top: 1.4rem !important;
+    padding-bottom: 3.5rem !important;
+    direction: rtl;
+}
+.stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5,
+.stApp label, .stApp input, .stApp textarea, .stApp button, .stMarkdown {
+    font-family: 'Heebo', sans-serif !important;
+}
+[data-testid="stIconMaterial"], .material-symbols-rounded, span[translate="no"] {
+    font-family: 'Material Symbols Rounded' !important;
+    direction: ltr !important;
+}
+div[data-baseweb="select"], div[data-baseweb="base-input"] input, div[role="dialog"] {
+    direction: rtl !important;
+}
+div[data-baseweb="base-input"] > div, div[data-baseweb="select"] > div {
+    border-radius: 12px !important;
+    border: 1.5px solid #dbe3f0 !important;
+    background-color: #ffffff !important;
+    transition: all 0.2s ease !important;
+}
+div[data-baseweb="base-input"] > div:focus-within, div[data-baseweb="select"] > div:focus-within {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+}
+.stButton > button[kind="primary"], .stFormSubmitButton > button {
+    background: linear-gradient(135deg, #0052D4 0%, #2563eb 55%, #38bdf8 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    padding: 0.48rem 0.9rem !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22) !important;
+    transition: all 0.18s ease !important;
+}
+.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 7px 18px rgba(37, 99, 235, 0.32) !important;
+    color: #ffffff !important;
+}
+.stButton > button[kind="secondary"] {
+    background: #f8fafc !important;
+    color: #1e3a8a !important;
+    border: 1.5px solid #dbeafe !important;
+    border-radius: 11px !important;
+    padding: 0.38rem 0.75rem !important;
+    font-size: 0.86rem !important;
+    font-weight: 700 !important;
+    transition: all 0.16s ease !important;
+}
+.stButton > button[kind="secondary"]:hover {
+    background: #eff6ff !important;
+    border-color: #60a5fa !important;
+    color: #1d4ed8 !important;
+}
+.capow-hero {
+    background: linear-gradient(135deg, #0b192c 0%, #0f2c59 52%, #0052D4 100%);
+    border-radius: 22px;
+    padding: 24px 28px;
+    color: #ffffff;
+    box-shadow: 0 14px 34px rgba(15, 44, 89, 0.18);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e0f2fe;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+.hero-title {
+    font-size: 2.05rem;
+    font-weight: 900;
+    margin: 0;
+    line-height: 1.2;
+    color: #ffffff;
+}
+.hero-accent {
+    background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 50%, #a5f3fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    margin-top: 6px;
+    margin-bottom: 0;
+}
+.kpi-glass {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    text-align: right;
+    height: 100%;
+}
+.kpi-top { font-size: 0.8rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+.kpi-num { font-size: 1.42rem; font-weight: 900; color: #0f172a; line-height: 1.2; }
+.kpi-foot { font-size: 0.74rem; color: #2563eb; font-weight: 600; margin-top: 3px; }
+.cat-shelf-card { text-align: center; padding: 2px 4px 4px 4px; }
+.cat-img-wrap {
+    height: 116px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #ffffff 50%, #eff6ff 100%);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    padding: 8px;
+    position: relative;
+    overflow: hidden;
+}
+.cat-img-wrap img {
+    max-height: 98px;
+    max-width: 90%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.10));
+    transition: transform 0.25s ease;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover .cat-img-wrap img { transform: scale(1.07); }
+.cat-title { font-size: 1.04rem; font-weight: 800; color: #0f172a; margin-bottom: 2px; }
+.cat-sub { font-size: 0.76rem; color: #64748b; min-height: 32px; line-height: 1.3; margin-bottom: 6px; }
+.cat-count-pill {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.prod-stage {
+    height: 134px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #ffffff 58%, #f1f5f9 100%);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+}
+.prod-stage img {
+    filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.09));
+    transition: transform 0.22s ease;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img { transform: scale(1.06); }
+.badge-promo-top {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.28);
+    z-index: 2;
+}
+.badge-incart-top {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    z-index: 2;
+}
+.prod-brand-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+}
+.prod-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.28;
+    min-height: 38px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+.prod-meta-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 4px;
+    margin-bottom: 6px;
+}
+.prod-price { font-size: 1.12rem; font-weight: 900; color: #0052D4; }
+.prod-weight { font-size: 0.75rem; color: #64748b; font-weight: 500; }
+.prod-promo-desc {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 8px;
+    padding: 3px 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cart-row-flex { display: flex; align-items: center; gap: 14px; direction: rtl; }
+.cart-thumb {
+    width: 62px;
+    height: 62px;
+    min-width: 62px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    overflow: hidden;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 16px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: #bfdbfe !important;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08) !important;
+}
+div[data-testid="stAlert"] { direction: rtl; border-radius: 14px !important; }
+</style>""",
     unsafe_allow_html=True,
 )
 
@@ -451,7 +352,6 @@ for key_name, default_val in [
     ("shufersal_auto_checked_date", ""),
     ("dialog_added_count", 0),
     ("inline_selected_family", None),
-    ("modal_page_limit", 24),
 ]:
     if key_name not in st.session_state:
         st.session_state[key_name] = default_val
@@ -547,14 +447,17 @@ def add_product_to_list(
         return False
 
     base_name = name if name != "אחר" else note
-    display_item = f"{emoji} {name}" if name != "אחר" else f"{emoji} מוצר אחר"
+    display_item = f"{emoji} {name}" if name != "אחר" else f"{emoji} {note}"
     if note and name != "אחר":
         display_item += f" ({note})"
-    elif name == "אחר":
-        display_item = f"{emoji} {note}"
 
     if not image_url and base_name:
-        resolved_img, is_real = get_product_image_fast(code=shufersal_code, name=base_name, emoji=emoji)
+        resolved_img, is_real = get_product_image_fast(
+            code=shufersal_code,
+            name=base_name,
+            emoji=emoji,
+            staple_alias=base_name,
+        )
         if is_real:
             image_url = resolved_img
 
@@ -663,7 +566,6 @@ def render_visual_product_grid(
         st.info("לא נמצאו מוצרים תואמים לסינון הנוכחי — נסו לבחור 'כל החברות' או לנקות את שדה החיפוש.")
         return
 
-    # השלמת תמונות חיות במקביל מתוך שופרסל אונליין עבור המוצרים המוצגים כעת
     resolved_map = resolve_images_for_items(
         products[:24],
         context_query=context_query,
@@ -682,9 +584,8 @@ def render_visual_product_grid(
         qty_str = f"{prod.get('quantity', '')} {prod.get('unit_qty', '')}".strip()
         promos = prod.get("promos") or []
 
-        fallback_svg = build_svg_placeholder_data_uri(emoji=emoji_default, title=brand)
-        img_url = resolved_map.get(code) or prod.get("image_url")
-        if not img_url:
+        img_url = resolved_map.get(code) or prod.get("image_url") or ""
+        if not img_url or not img_url.startswith("https://"):
             img_url, _ = get_product_image_fast(
                 code=code,
                 name=p_name,
@@ -697,8 +598,13 @@ def render_visual_product_grid(
         safe_name = html.escape(p_name)
         safe_brand = html.escape(brand)
         safe_qty = html.escape(qty_str)
-        safe_img = html.escape(img_url, quote=True)
-        safe_fallback = html.escape(fallback_svg, quote=True)
+        visual_inner = render_product_visual_html(
+            img_url=img_url,
+            alt_text=p_name,
+            emoji=emoji_default,
+            brand_or_label=brand,
+            max_h=114,
+        )
 
         promo_top_html = '<span class="badge-promo-top">🏷️ מבצע</span>' if promos else ""
         incart_top_html = f'<span class="badge-incart-top">בעגלה ×{in_cart_qty} ✓</span>' if in_cart_qty else ""
@@ -712,21 +618,18 @@ def render_visual_product_grid(
         with cols[idx % cols_count]:
             with st.container(border=True):
                 st.markdown(
-                    f"""
-                    <div class="prod-stage">
-                        {promo_top_html}
-                        {incart_top_html}
-                        <img src="{safe_img}" alt="{safe_name}" loading="lazy"
-                             onerror="this.onerror=null;this.src='{safe_fallback}';" />
-                    </div>
-                    <div><span class="prod-brand-pill">{safe_brand}</span></div>
-                    <div class="prod-title" title="{safe_name}">{safe_name}</div>
-                    <div class="prod-meta-row">
-                        <span class="prod-price">{price_str}</span>
-                        <span class="prod-weight">{safe_qty}</span>
-                    </div>
-                    {promo_line_html}
-                    """,
+                    compact_html(
+                        f"""
+                        <div class="prod-stage">{promo_top_html}{incart_top_html}{visual_inner}</div>
+                        <div><span class="prod-brand-pill">{safe_brand}</span></div>
+                        <div class="prod-title" title="{safe_name}">{safe_name}</div>
+                        <div class="prod-meta-row">
+                            <span class="prod-price">{price_str}</span>
+                            <span class="prod-weight">{safe_qty}</span>
+                        </div>
+                        {promo_line_html}
+                        """
+                    ),
                     unsafe_allow_html=True,
                 )
                 btn_txt = f"הוסף עוד +1 (בעגלה ×{in_cart_qty}) ⚡" if in_cart_qty else "הוסף למקרר ⚡"
@@ -757,15 +660,12 @@ def render_family_shelf_explorer(
     fam = FAMILY_BY_ID.get(family_id, SMART_FAMILIES[0])
     scope_prefix = f"dlg_{family_id}" if inside_dialog else f"inl_{family_id}"
 
-    # אם נכנסו עם חיפוש ממוקד מראש (למשל לחצו 'כל הסוגים' על קוטג'), מאתחלים פעם אחת
     search_key = f"{scope_prefix}_q"
     if preset_search and search_key not in st.session_state:
         st.session_state[search_key] = preset_search
 
-    # חישוב המותגים הזמינים במלאי סניף האנרגיה 77 עבור הקטגוריה הזו
     base_scan = browse_family_inventory(family_id=family_id, indexed_catalog=shufersal_index)
 
-    # פס עליון בדיאלוג: חיווי חי כמה מוצרים נוספו + כפתור סיום מהיר
     if inside_dialog:
         top_c1, top_c2 = st.columns([3.2, 1.3])
         with top_c1:
@@ -781,7 +681,6 @@ def render_family_shelf_explorer(
                 st.session_state["dialog_added_count"] = 0
                 st.rerun()
 
-    # 1. סינון לפי חברה / מותג (בדיוק כמו באתר סופר!)
     brand_label_to_val: dict[str, str] = {f"כל החברות ({base_scan['total_in_family']})": "all"}
     for b_name, b_cnt in base_scan["brands"][:12]:
         brand_label_to_val[f"{b_name} ({b_cnt})"] = b_name
@@ -793,7 +692,6 @@ def render_family_shelf_explorer(
     )
     selected_brand = brand_label_to_val.get(picked_brand_lbl, "all")
 
-    # 2. סינון לפי תת-סוג (PRO/חלבון, עם פרי, טבעי, זירו וכו')
     subtypes = fam.get("subtypes", [])
     selected_subtype = "all"
     if len(subtypes) > 1:
@@ -805,12 +703,11 @@ def render_family_shelf_explorer(
         )
         selected_subtype = sub_lbl_map.get(picked_sub_lbl, "all")
 
-    # 3. חיפוש חופשי בתוך הקטגוריה + מיון + מבצעים בלבד
     f_c1, f_c2, f_c3 = st.columns([2.4, 1.3, 1.1])
     with f_c1:
         within_q = st.text_input(
             "🔎 חיפוש ממוקד במדף זה:",
-            placeholder=f"למשל: וניל, תות, 5%, ללא סוכר, מארז...",
+            placeholder="למשל: וניל, תות, 5%, ללא סוכר, מארז...",
             key=search_key,
         )
     with f_c2:
@@ -915,11 +812,12 @@ for orig_idx, cart_item in enumerate(shopping_list):
         missing_in_branch_count += 1
 
     thumb_url = cart_item.get("image_url") or ""
-    if not thumb_url:
+    if not thumb_url or not thumb_url.startswith("https://"):
         thumb_url, _ = get_product_image_fast(
             code=matched_code,
             name=matched_name or b_name,
             emoji=cart_item.get("emoji", "🛒"),
+            staple_alias=b_name,
         )
 
     enriched_cart.append(
@@ -947,13 +845,15 @@ sync_badge_txt = (
     else "⚡ מצב קטלוג ויזואלי מהיר • לחצו למטה לסנכרון מלא מול סניף 90"
 )
 st.markdown(
-    f"""
-    <div class="capow-hero">
-        <div class="hero-badge">{html.escape(sync_badge_txt)}</div>
-        <h1 class="hero-title">המקרר החכם של <span class="hero-accent">CaPow 3.0</span> ⚡</h1>
-        <p class="hero-sub">100% Uptime for our team's energy! • בוחרים מוצר לפי תמונה אמיתית, חברה ומלאי חי בסניף שופרסל רחוב האנרגיה 77</p>
-    </div>
-    """,
+    compact_html(
+        f"""
+        <div class="capow-hero">
+            <div class="hero-badge">{html.escape(sync_badge_txt)}</div>
+            <h1 class="hero-title">המקרר החכם של <span class="hero-accent">CaPow 3.0</span> ⚡</h1>
+            <p class="hero-sub">100% Uptime for our team's energy! • בוחרים מוצר לפי תמונה אמיתית, חברה ומלאי חי בסניף שופרסל רחוב האנרגיה 77</p>
+        </div>
+        """
+    ),
     unsafe_allow_html=True,
 )
 
@@ -962,39 +862,63 @@ urgent_count = sum(1 for x in shopping_list if x.get("urgent"))
 k1, k2, k3, k4 = st.columns(4)
 with k1:
     st.markdown(
-        f'<div class="kpi-glass"><div class="kpi-top">🛒 עגלת המשרד</div>'
-        f'<div class="kpi-num">{len(shopping_list)} מוצרים ({total_units_in_cart} יח\')</div>'
-        f'<div class="kpi-foot">{f"🚨 {urgent_count} מסומנים דחוף!" if urgent_count else "מוכן לקנייה הבאה"}</div></div>',
+        compact_html(
+            f"""
+            <div class="kpi-glass">
+                <div class="kpi-top">🛒 עגלת המשרד</div>
+                <div class="kpi-num">{len(shopping_list)} מוצרים ({total_units_in_cart} יח')</div>
+                <div class="kpi-foot">{f"🚨 {urgent_count} מסומנים דחוף!" if urgent_count else "מוכן לקנייה הבאה"}</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 with k2:
     price_disp = f"₪{estimated_total_nis:,.2f}" if estimated_total_nis > 0 else "₪0.00"
     st.markdown(
-        f'<div class="kpi-glass"><div class="kpi-top">💰 אומדן בסניף האנרגיה</div>'
-        f'<div class="kpi-num">{price_disp}</div>'
-        f'<div class="kpi-foot">לפי מחירי סניף 90 העדכניים</div></div>',
+        compact_html(
+            f"""
+            <div class="kpi-glass">
+                <div class="kpi-top">💰 אומדן בסניף האנרגיה</div>
+                <div class="kpi-num">{price_disp}</div>
+                <div class="kpi-foot">לפי מחירי סניף 90 העדכניים</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 with k3:
     promo_total = (shufersal_catalog or {}).get("items_on_promo", 0)
     st.markdown(
-        f'<div class="kpi-glass"><div class="kpi-top">🏷️ מבצעים חמים בסניף</div>'
-        f'<div class="kpi-num">{promo_total:,} מבצעים</div>'
-        f'<div class="kpi-foot">מסומנים אוטומטית על המוצרים</div></div>',
+        compact_html(
+            f"""
+            <div class="kpi-glass">
+                <div class="kpi-top">🏷️ מבצעים חמים בסניף</div>
+                <div class="kpi-num">{promo_total:,} מבצעים</div>
+                <div class="kpi-foot">מסומנים אוטומטית על המוצרים</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 with k4:
     branch_total = (shufersal_catalog or {}).get("total_items", len(shufersal_index))
     st.markdown(
-        f'<div class="kpi-glass"><div class="kpi-top">🏪 קטלוג האנרגיה 77</div>'
-        f'<div class="kpi-num">{branch_total:,} פריטים</div>'
-        f'<div class="kpi-foot">מתעדכן אוטומטית כל בוקר ב-06:00</div></div>',
+        compact_html(
+            f"""
+            <div class="kpi-glass">
+                <div class="kpi-top">🏪 קטלוג האנרגיה 77</div>
+                <div class="kpi-num">{branch_total:,} פריטים</div>
+                <div class="kpi-foot">מתעדכן אוטומטית כל בוקר ב-06:00</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
 st.write("")
 
-# --- סרגל פרסונליזציה ואפשרויות הוספה (מי מבקש + כמות + דחיפות + הערה) ---
+# --- סרגל פרסונליזציה ואפשרויות הוספה ---
 with st.container(border=True):
     p_c1, p_c2, p_c3, p_c4 = st.columns([1.6, 2.5, 0.9, 1.2])
     with p_c1:
@@ -1026,7 +950,6 @@ tab_supermarket, tab_office_quick, tab_smart_deals = st.tabs(
 )
 
 with tab_supermarket:
-    # חיפוש ויזואלי חי בכל סניף האנרגיה 77
     s_bar1, s_bar2 = st.columns([3.8, 1.2])
     with s_bar1:
         global_visual_q = st.text_input(
@@ -1047,9 +970,10 @@ with tab_supermarket:
             limit=60,
         )
         if not raw_hits:
-            st.warning(f"לא נמצאו מוצרים עבור '{global_visual_q}' בקטלוג סניף האנרגיה 77. ניתן להוסיף בקשה חופשית בלשונית 'הקבועים של CaPow'!")
+            st.warning(
+                f"לא נמצאו מוצרים עבור '{global_visual_q}' בקטלוג סניף האנרגיה 77. ניתן להוסיף בקשה חופשית בלשונית 'הקבועים של CaPow'!"
+            )
         else:
-            # פילטר חברות דינמי גם על תוצאות החיפוש!
             hit_brands: dict[str, int] = {}
             for h in raw_hits:
                 b = h.get("clean_brand") or extract_clean_brand(h)
@@ -1080,7 +1004,6 @@ with tab_supermarket:
 
     st.markdown("#### 🛍️ בחרו מחלקה כדי לראות את כל הסוגים, החברות והתמונות בסניף האנרגיה 77:")
 
-    # תמיכה גם ב-Fallback inline אם גרסת Streamlit ישנה בלי st.dialog
     if st.session_state.get("inline_selected_family"):
         inl_fam_id, inl_preset = st.session_state["inline_selected_family"]
         with st.container(border=True):
@@ -1093,8 +1016,14 @@ with tab_supermarket:
     for f_idx, fam in enumerate(SMART_FAMILIES):
         fid = fam["id"]
         f_stat = family_stats.get(fid, {"total": 0, "promos": 0, "brands": 0})
-        hero_img = FAMILY_HERO_IMAGES.get(fid) or build_svg_placeholder_data_uri(fam["emoji"], fam["title"])
-        fallback_cat_svg = build_svg_placeholder_data_uri(fam["emoji"], fam["title"], fam["accent"])
+        hero_img = FAMILY_HERO_IMAGES.get(fid, "")
+        cat_vis_html = render_product_visual_html(
+            img_url=hero_img,
+            alt_text=fam["title"],
+            emoji=fam["emoji"],
+            brand_or_label=fam["title"],
+            max_h=96,
+        )
         promo_chip = (
             f' • <span style="color:#ea580c;">🏷️ {f_stat["promos"]} במבצע</span>'
             if f_stat.get("promos", 0) > 0
@@ -1104,19 +1033,16 @@ with tab_supermarket:
         with shelf_cols[f_idx % 4]:
             with st.container(border=True):
                 st.markdown(
-                    f"""
-                    <div class="cat-shelf-card">
-                        <div class="cat-img-wrap">
-                            <img src="{html.escape(hero_img, quote=True)}"
-                                 alt="{html.escape(fam['title'])}"
-                                 loading="lazy"
-                                 onerror="this.onerror=null;this.src='{html.escape(fallback_cat_svg, quote=True)}';" />
+                    compact_html(
+                        f"""
+                        <div class="cat-shelf-card">
+                            <div class="cat-img-wrap">{cat_vis_html}</div>
+                            <div class="cat-title">{fam['emoji']} {html.escape(fam['title'])}</div>
+                            <div class="cat-sub">{html.escape(fam['subtitle'])}</div>
+                            <div class="cat-count-pill">{f_stat['total']} מוצרים • {f_stat['brands']} חברות{promo_chip}</div>
                         </div>
-                        <div class="cat-title">{fam['emoji']} {html.escape(fam['title'])}</div>
-                        <div class="cat-sub">{html.escape(fam['subtitle'])}</div>
-                        <div class="cat-count-pill">{f_stat['total']} מוצרים • {f_stat['brands']} חברות{promo_chip}</div>
-                    </div>
-                    """,
+                        """
+                    ),
                     unsafe_allow_html=True,
                 )
                 if st.button(
@@ -1142,17 +1068,17 @@ with tab_office_quick:
                 with q_cols[idx % 4]:
                     with st.container(border=True):
                         if p_name == "אחר":
-                            svg_other = build_svg_placeholder_data_uri("✍️", "בקשה חופשית")
+                            svg_other = render_inline_svg_illustration("✍️", "בקשה חופשית", size_px=100)
                             st.markdown(
-                                f"""
-                                <div class="prod-stage">
-                                    <img src="{html.escape(svg_other, quote=True)}" alt="אחר" />
-                                </div>
-                                <div class="prod-title" style="text-align:center;">❓ מוצר אחר (הקלידו למעלה)</div>
-                                <div style="text-align:center; font-size:0.76rem; color:#64748b; margin-bottom:10px;">
-                                    רשמו בשדה 'הערה מיוחדת' למעלה ולחצו הוסף
-                                </div>
-                                """,
+                                compact_html(
+                                    f"""
+                                    <div class="prod-stage">{svg_other}</div>
+                                    <div class="prod-title" style="text-align:center;">❓ מוצר אחר (הקלידו למעלה)</div>
+                                    <div style="text-align:center;font-size:0.77rem;color:#64748b;margin-bottom:14px;">
+                                        רשמו בשדה 'הערה מיוחדת' למעלה ולחצו הוסף
+                                    </div>
+                                    """
+                                ),
                                 unsafe_allow_html=True,
                             )
                             st.button(
@@ -1171,8 +1097,15 @@ with tab_office_quick:
                                 code=matched_code,
                                 name=best_m.get("name", p_name) if best_m else p_name,
                                 emoji=p_emj,
+                                staple_alias=p_name,
                             )
-                            fb_svg = build_svg_placeholder_data_uri(p_emj, p_name)
+                            vis_html = render_product_visual_html(
+                                img_url=img_u,
+                                alt_text=p_name,
+                                emoji=p_emj,
+                                brand_or_label=p_name,
+                                max_h=112,
+                            )
                             price_lbl = f"₪{best_m['price']:.2f}" if best_m and best_m.get("price") else "קטלוג משרד"
                             promo_badge = (
                                 '<span class="badge-promo-top">🏷️ מבצע</span>'
@@ -1184,47 +1117,41 @@ with tab_office_quick:
                             )
 
                             st.markdown(
-                                f"""
-                                <div class="prod-stage">
-                                    {promo_badge}
-                                    {incart_badge}
-                                    <img src="{html.escape(img_u, quote=True)}" alt="{html.escape(p_name)}"
-                                         loading="lazy" onerror="this.onerror=null;this.src='{html.escape(fb_svg, quote=True)}';" />
-                                </div>
-                                <div class="prod-title">{p_emj} {html.escape(p_name)}</div>
-                                <div class="prod-meta-row">
-                                    <span class="prod-price">{price_lbl}</span>
-                                    <span class="prod-weight">האנרגיה 77</span>
-                                </div>
-                                """,
+                                compact_html(
+                                    f"""
+                                    <div class="prod-stage">{promo_badge}{incart_badge}{vis_html}</div>
+                                    <div class="prod-title">{p_emj} {html.escape(p_name)}</div>
+                                    <div class="prod-meta-row">
+                                        <span class="prod-price">{price_lbl}</span>
+                                        <span class="prod-weight">האנרגיה 77</span>
+                                    </div>
+                                    """
+                                ),
                                 unsafe_allow_html=True,
                             )
-                            b_add_col, b_var_col = st.columns([1.4, 1.1])
-                            with b_add_col:
-                                st.button(
-                                    "+1 ⚡" if in_c else "הוסף ⚡",
-                                    key=f"q_add_{cat_name}_{idx}_{p_name}",
-                                    type="primary",
-                                    on_click=add_product_to_list,
-                                    kwargs={
-                                        "name": p_name,
-                                        "emoji": p_emj,
-                                        "shufersal_code": matched_code,
-                                        "image_url": img_u if img_u.startswith("https://") else "",
-                                    },
-                                    use_container_width=True,
-                                )
-                            with b_var_col:
-                                target_fam = map_office_item_to_family_id(p_name, cat_name)
-                                head_word = p_name.split(" ")[0]
-                                if st.button(
-                                    "כל הסוגים 🔍",
-                                    key=f"q_var_{cat_name}_{idx}_{p_name}",
-                                    type="secondary",
-                                    use_container_width=True,
-                                ):
-                                    st.session_state["dialog_added_count"] = 0
-                                    open_visual_shelf_modal(target_fam, preset_search=head_word)
+                            st.button(
+                                f"הוסף עוד +1 (×{in_c}) ⚡" if in_c else "הוסף למקרר ⚡",
+                                key=f"q_add_{cat_name}_{idx}_{p_name}",
+                                type="primary",
+                                on_click=add_product_to_list,
+                                kwargs={
+                                    "name": p_name,
+                                    "emoji": p_emj,
+                                    "shufersal_code": matched_code,
+                                    "image_url": img_u if img_u.startswith("https://") else "",
+                                },
+                                use_container_width=True,
+                            )
+                            target_fam = map_office_item_to_family_id(p_name, cat_name)
+                            head_word = p_name.split(" ")[0]
+                            if st.button(
+                                "בחירת חברה / סוג 🔍",
+                                key=f"q_var_{cat_name}_{idx}_{p_name}",
+                                type="secondary",
+                                use_container_width=True,
+                            ):
+                                st.session_state["dialog_added_count"] = 0
+                                open_visual_shelf_modal(target_fam, preset_search=head_word)
 
 with tab_smart_deals:
     insights = compute_smart_insights(db_data)
@@ -1239,19 +1166,19 @@ with tab_smart_deals:
                 code=(best_m or {}).get("code", ""),
                 name=sug["name"],
                 emoji=em,
+                staple_alias=sug["name"],
             )
-            fb_svg = build_svg_placeholder_data_uri(em, sug["name"])
+            sug_vis = render_product_visual_html(img_u, sug["name"], emoji=em, max_h=88)
             with sug_cols[s_idx % len(sug_cols)]:
                 with st.container(border=True):
                     st.markdown(
-                        f"""
-                        <div class="prod-stage" style="height:105px;">
-                            <img src="{html.escape(img_u, quote=True)}" style="max-height:88px;"
-                                 onerror="this.onerror=null;this.src='{html.escape(fb_svg, quote=True)}';" />
-                        </div>
-                        <div class="prod-title">{em} {html.escape(sug['name'])}</div>
-                        <div style="font-size:0.76rem; color:#64748b; margin-bottom:6px;">הוזמן {sug['count']} פעמים בצוות</div>
-                        """,
+                        compact_html(
+                            f"""
+                            <div class="prod-stage" style="height:105px;">{sug_vis}</div>
+                            <div class="prod-title">{em} {html.escape(sug['name'])}</div>
+                            <div style="font-size:0.76rem;color:#64748b;margin-bottom:6px;">הוזמן {sug['count']} פעמים בצוות</div>
+                            """
+                        ),
                         unsafe_allow_html=True,
                     )
                     st.button(
@@ -1298,7 +1225,6 @@ with c_hdr2:
     group_by_aisle = st.toggle("🧭 סידור לפי מחלקות בסופר (מצב קניין)", value=True)
 
 if enriched_cart:
-    # אופטימיזציית מבצעי כמות בסניף האנרגיה 77!
     deal_tips = analyze_cart_deals(enriched_cart)
     for t_idx, tip in enumerate(deal_tips[:3]):
         d_c1, d_c2 = st.columns([4, 1.2])
@@ -1320,7 +1246,6 @@ if enriched_cart:
             f"⚠️ **{missing_in_branch_count}** פריטים לא זוהו במלאי הישיר של סניף האנרגיה 77 — מוצגות חלופות זמינות מתחת לפריט."
         )
 
-    # סרגל כלים לקניין: הורדת אקסל, הודעת וואטסאפ מעוצבת
     tool_c1, tool_c2 = st.columns(2)
     with tool_c1:
         cart_xlsx_bytes = build_cart_excel_bytes(
@@ -1343,11 +1268,9 @@ if enriched_cart:
             )
             st.code(wa_text, language="markdown")
 
-    # הצגת פריטי העגלה עם תמונות ממוזערות וכפתורי +/- נוחים
     st.caption("טיפ לקניין: סמנו ב-V את המוצרים שכבר אספתם לעגלה בסופר, והזינו סיסמת קניין למטה לעדכון הרשימה.")
 
     checked_by_orig_idx: dict[int, bool] = {}
-
     aisle_buckets: list[tuple[str, list[dict[str, Any]]]] = []
     if group_by_aisle:
         grouped_dict: dict[str, list[dict[str, Any]]] = {}
@@ -1361,9 +1284,12 @@ if enriched_cart:
         st.markdown(f"##### {aisle_name}")
         for prod in rows:
             orig_i = prod["_orig_idx"]
-            fb_thumb = build_svg_placeholder_data_uri(prod.get("emoji", "🛒"), "")
-            safe_thumb = html.escape(prod["thumb_url"], quote=True)
-            safe_fb_thumb = html.escape(fb_thumb, quote=True)
+            thumb_inner = render_product_visual_html(
+                img_url=prod.get("thumb_url", ""),
+                alt_text=prod.get("item", ""),
+                emoji=prod.get("emoji", "🛒"),
+                max_h=50,
+            )
 
             with st.container(border=True):
                 r_chk, r_card, r_ctrl = st.columns([0.45, 3.6, 1.15])
@@ -1403,23 +1329,22 @@ if enriched_cart:
                         alt_sub = f'<div style="font-size:0.76rem;color:#b45309;margin-top:2px;">⚠️ חלופות זמינות בסניף: {html.escape(alts_str)}</div>'
 
                     st.markdown(
-                        f"""
-                        <div class="cart-row-flex">
-                            <div class="cart-thumb">
-                                <img src="{safe_thumb}" alt=""
-                                     onerror="this.onerror=null;this.src='{safe_fb_thumb}';" />
-                            </div>
-                            <div style="flex:1;">
-                                <div style="font-size:1rem;font-weight:800;color:#0f172a;">
-                                    {urgent_badge}{html.escape(prod['item'])} <span style="color:#2563eb;">×{prod['qty']}</span>
+                        compact_html(
+                            f"""
+                            <div class="cart-row-flex">
+                                <div class="cart-thumb">{thumb_inner}</div>
+                                <div style="flex:1;">
+                                    <div style="font-size:1rem;font-weight:800;color:#0f172a;">
+                                        {urgent_badge}{html.escape(prod['item'])} <span style="color:#2563eb;">×{prod['qty']}</span>
+                                    </div>
+                                    <div style="font-size:0.81rem;color:#475569;margin-top:2px;">
+                                        {price_html}{promo_sub}{req_html} • 📅 {html.escape(prod.get('date', ''))}
+                                    </div>
+                                    {alt_sub}
                                 </div>
-                                <div style="font-size:0.81rem;color:#475569;margin-top:2px;">
-                                    {price_html}{promo_sub}{req_html} • 📅 {html.escape(prod.get('date', ''))}
-                                </div>
-                                {alt_sub}
                             </div>
-                        </div>
-                        """,
+                            """
+                        ),
                         unsafe_allow_html=True,
                     )
                 with r_ctrl:
@@ -1444,7 +1369,6 @@ if enriched_cart:
                             use_container_width=True,
                         )
 
-    # פס התקדמות קניין + אישור מחיקת פריטים שנאספו
     checked_count = sum(1 for v in checked_by_orig_idx.values() if v)
     if checked_count > 0:
         st.progress(
@@ -1558,16 +1482,18 @@ with st.expander("⚙️ ממשק מנהל, עריכת קטלוג ופוסטר Q
         app_url = "https://capow-fridge.streamlit.app/"
         qr_img_src = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data={urllib.parse.quote(app_url)}"
         st.markdown(
-            f"""
-            <div style="background:linear-gradient(135deg,#0f2c59,#0052D4);color:white;border-radius:20px;padding:24px;text-align:center;max-width:440px;margin:0 auto;">
-                <div style="font-size:1.5rem;font-weight:900;margin-bottom:6px;">נגמר החלב או היוגורט? ⚡</div>
-                <div style="font-size:0.95rem;color:#dbeafe;margin-bottom:16px;">סרקו מהטלפון מול המקרר ובחרו בדיוק את המוצר והמותג שבא לכם!</div>
-                <div style="background:white;display:inline-block;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.2);">
-                    <img src="{qr_img_src}" alt="QR Code" width="190" height="190" />
+            compact_html(
+                f"""
+                <div style="background:linear-gradient(135deg,#0f2c59,#0052D4);color:white;border-radius:20px;padding:24px;text-align:center;max-width:440px;margin:0 auto;">
+                    <div style="font-size:1.5rem;font-weight:900;margin-bottom:6px;">נגמר החלב או היוגורט? ⚡</div>
+                    <div style="font-size:0.95rem;color:#dbeafe;margin-bottom:16px;">סרקו מהטלפון מול המקרר ובחרו בדיוק את המוצר והמותג שבא לכם!</div>
+                    <div style="background:white;display:inline-block;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.2);">
+                        <img src="{qr_img_src}" alt="QR Code" width="190" height="190" />
+                    </div>
+                    <div style="font-size:0.82rem;color:#bfdbfe;margin-top:12px;direction:ltr;">capow-fridge.streamlit.app</div>
                 </div>
-                <div style="font-size:0.82rem;color:#bfdbfe;margin-top:12px;direction:ltr;">capow-fridge.streamlit.app</div>
-            </div>
-            """,
+                """
+            ),
             unsafe_allow_html=True,
         )
         st.caption("💡 טיפ: אפשר לצלם מסך או להדפיס ולהצמיד עם מגנט לדלת המקרר ב-CaPow!")

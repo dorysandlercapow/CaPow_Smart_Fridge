@@ -440,6 +440,17 @@ def normalize_hebrew(text: str) -> str:
     if not text:
         return ""
     t = text.lower()
+    for abbr, full in (
+        ("גב.לבנה", "גבינה לבנה"),
+        ("גב.צהובה", "גבינה צהובה"),
+        ("גב.", "גבינה "),
+        ("יוג.", "יוגורט "),
+        ("מעד.", "מעדן "),
+        ("מש.", "משקה "),
+        ("ש.שועל", "שיבולת שועל"),
+        ("שוק.", "שוקולד "),
+    ):
+        t = t.replace(abbr, full)
     t = t.replace("״", "").replace('"', "").replace("׳", "").replace("'", "")
     t = t.replace("-", " ").replace("_", " ").replace("/", " ")
     t = t.replace("זيرو", "זירו")
@@ -798,9 +809,14 @@ def match_product_in_branch(
 
         if best_phrase_score >= 0.45:
             promo_bonus = 0.02 if item.get("promos") else 0.0
-            scored.append((best_phrase_score + promo_bonus, item))
+            wants_pack = any(pk in norm_q for pk in ("מארז", "שישי", "רביעי", "שמיני", "זוג", "2 ליטר"))
+            is_bulk_pack = any(
+                bk in t_norm for bk in ("מארז", "שמיני", "רביעי", "זוג ", "2 ליטר", "2 ל ", "850 גר", "750 גר")
+            )
+            pack_adj = -0.09 if (is_bulk_pack and not wants_pack) else 0.0
+            scored.append((best_phrase_score + promo_bonus + pack_adj, item))
 
-    scored.sort(key=lambda x: (-x[0], x[1].get("price", 9999)))
+    scored.sort(key=lambda x: (-round(x[0], 3), x[1].get("price", 9999)))
 
     if not scored:
         return {

@@ -1,20 +1,21 @@
 """
-Hybrid Real Product Image Resolver for CaPow Smart Fridge v3.0.
+Hybrid Real Product Image Resolver for CaPow Smart Fridge v3.1.
 
 Combines:
-  1. Pre-seeded 500+ real Shufersal Online Cloudinary product images (`shufersal_images_seed.py`)
-     with 100% deterministic 13-digit GS1 <-> Shufersal SKU mapping.
+  1. Pre-seeded 567 real Shufersal Online Cloudinary product images (`shufersal_images_seed.py`)
+     with 100% deterministic 13-digit GS1 <-> Shufersal SKU mapping + 100% staple coverage.
   2. Persistent SQLite cache (`kv_store` key `shufersal_image_cache`) so resolved URLs survive restarts.
   3. Live concurrent Shufersal Online SSR search resolver (`ThreadPoolExecutor(max_workers=6)`)
      supporting both 1-shot category/brand page harvesting (30+ SKUs per request) and exact SKU lookup,
      plus OpenFoodFacts barcode fallback.
-  4. Crisp category-themed inline SVG data-URI fallback + `onerror` guard so zero broken images ever render.
+  4. Pure inline <svg> fallback (never base64 data:image/svg+xml which DOMPurify strips, and never
+     indented multi-line HTML which CommonMark turns into <pre><code> blocks).
 """
 
 from __future__ import annotations
 
-import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import html
 import json
 import re
 import sqlite3
@@ -43,7 +44,7 @@ SHUFERSAL_IMG_RE = re.compile(
 )
 SKU_FROM_URL_RE = re.compile(r"_P_(\d+)_1\.(?:png|jpg|jpeg|webp)", re.IGNORECASE)
 
-# Curated hero product photos from Shufersal Online for visual category cards & staple quick-picks
+# Curated hero product photos from Shufersal Online for visual category cards
 FAMILY_HERO_IMAGES: dict[str, str] = {
     "yogurt": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTY60_L_P_7290119374953_1.png",
     "milk": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
@@ -60,6 +61,54 @@ FAMILY_HERO_IMAGES: dict[str, str] = {
     "sweets_bars": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OJN56_L_P_7290119384822_1.png",
     "cleaning": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
 }
+
+STAPLE_EXACT_IMAGES: dict[str, str] = {
+    "חלב רגיל 3%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
+    "חלב דל שומן 1%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HOX24_L_P_40974_1.png",
+    "חלב שיבולת שועל אלפרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFA60_L_P_5411188127697_1.png",
+    "חלב סויה תנובה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PNS58_L_P_7290119385607_1.png",
+    "קוטג 5%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YVA46_L_P_7290116931241_1.png",
+    "גבינה לבנה 5%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGG26_L_P_48185_1.png",
+    "גבינה צהובה עמק": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png",
+    "יוגורט פרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTY60_L_P_7290119374953_1.png",
+    "יוגורט מולר": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AFH40_L_P_7290114313360_1.png",
+    "מעדן שוקולד": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OUB48_L_P_7290104726712_1.png",
+    "קולה זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
+    "פחית קוקה קולה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
+    "ספרייט זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
+    "מים מינרלים שישייה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png",
+    "סודה קרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
+    "קפה שחור עלית": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SLI52_L_P_7296073134541_1.png",
+    "נס קפה טסטרס צויס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png",
+    "קפסולות קפה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HLL52_L_P_4607001774556_1.png",
+    "לחם מחיטה מלאה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG24_L_P_574035_1.png",
+    "לחם לבן פרוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QZY42_L_P_7290018500361_1.png",
+    "פיתות טריות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ODR42_L_P_4685478_1.png",
+    "פסטרמה חזה הודו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png",
+    "כרוב סגול": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
+    "חציל במיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
+    "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
+    "ממרח פלפלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
+    "מלפפונים במלח": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VFJ38_L_P_9136982_1.png",
+    "במבה אסם": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png",
+    "שוקולד פרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OJN56_L_P_7290119384822_1.png",
+    "בננות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WWC30_L_P_965253_1.png",
+    "נייר סופג": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
+    "סבון כלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYC50_L_P_4084500853553_1.png",
+}
+
+XML_ABBREV_MAP: list[tuple[str, str]] = [
+    ("גב.לבנה", "גבינה לבנה"),
+    ("גב.צהובה", "גבינה צהובה"),
+    ("גב.", "גבינה "),
+    ("יוג.", "יוגורט "),
+    ("מעד.", "מעדן "),
+    ("מש.", "משקה "),
+    ("ש.שועל", "שיבולת שועל"),
+    ("שוק.", "שוקולד "),
+    ("מלפ.", "מלפפון "),
+    ("עגב.", "עגבניות "),
+]
 
 
 def gs1_valid_ean13(ean13: str) -> bool:
@@ -105,10 +154,16 @@ def shufersal_sku_candidates(code: str) -> list[str]:
 def _norm_simple(text: str) -> str:
     if not text:
         return ""
-    t = text.lower().replace('"', "").replace("״", "").replace("'", "").replace("׳", "")
+    t = text.lower()
+    for abbr, full in XML_ABBREV_MAP:
+        t = t.replace(abbr, full)
+    t = t.replace('"', "").replace("״", "").replace("'", "").replace("׳", "")
+    t = re.sub(r"\b\d+(?:\.\d+)?\s*(?:גרם|גר|מל|ליטר|קג)\b", " ", t)
     t = re.sub(r"[^\u0590-\u05ffa-z0-9% ]+", " ", t)
     return re.sub(r"\s+", " ", t).strip()
 
+
+_NORM_STAPLE_IMAGES: dict[str, str] = {_norm_simple(k): v for k, v in STAPLE_EXACT_IMAGES.items()}
 
 # Pre-index SEED_PRODUCTS for ultra-fast fuzzy product name fallback
 _SEED_NAME_INDEX: list[tuple[set[str], str, str, str]] = []
@@ -167,29 +222,39 @@ def _persist_db_cache() -> None:
         pass
 
 
-def build_svg_placeholder_data_uri(emoji: str = "🛒", title: str = "", accent: str = "#4364F7") -> str:
-    """Crisp, modern glass-card SVG data URI so no broken image icon can ever appear."""
-    safe_emoji = (emoji or "🛒")[:2]
-    short_lbl = re.sub(r"[<>\"'&]", "", (title or "").strip())[:18]
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f0f6ff"/>
-      <stop offset="100%" stop-color="#dbeafe"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="42%" r="48%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="240" height="240" rx="28" fill="url(#bg)"/>
-  <circle cx="120" cy="102" r="78" fill="url(#glow)"/>
-  <circle cx="120" cy="102" r="54" fill="#ffffff" stroke="{accent}" stroke-opacity="0.18" stroke-width="2"/>
-  <text x="120" y="120" font-size="56" text-anchor="middle" dominant-baseline="central">{safe_emoji}</text>
-  <text x="120" y="192" font-family="Heebo, Arial, sans-serif" font-size="14" font-weight="700" fill="#1e3a8a" text-anchor="middle">{short_lbl}</text>
-</svg>"""
-    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
-    return f"data:image/svg+xml;base64,{b64}"
+def render_inline_svg_illustration(emoji: str = "🛒", title: str = "", size_px: int = 108) -> str:
+    """
+    Pure single-line inline <svg> markup (100% allowed by Streamlit DOMPurify —
+    unlike `data:image/svg+xml;base64,...` which DOMPurify strips!).
+    """
+    safe_emoji = html.escape((emoji or "🛒")[:2])
+    short_lbl = html.escape(re.sub(r"\s+", " ", (title or "").strip())[:15])
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size_px}" height="{size_px}" viewBox="0 0 160 160" style="display:block;margin:0 auto;">'
+        f'<circle cx="80" cy="72" r="52" fill="#ffffff" stroke="#bfdbfe" stroke-width="2"/>'
+        f'<text x="80" y="76" font-size="44" text-anchor="middle" dominant-baseline="central">{safe_emoji}</text>'
+        f'<text x="80" y="144" font-family="Heebo, sans-serif" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">{short_lbl}</text>'
+        f"</svg>"
+    )
+
+
+def render_product_visual_html(
+    img_url: str,
+    alt_text: str,
+    emoji: str = "🛒",
+    brand_or_label: str = "",
+    max_h: int = 114,
+) -> str:
+    """
+    Return guaranteed-safe, single-line HTML for an image stage:
+    - If `img_url` is a real HTTPS URL, renders `<img>` cleanly.
+    - Otherwise renders a crisp inline `<svg>` badge (never base64 text, never broken img).
+    """
+    if img_url and img_url.startswith("https://"):
+        safe_u = html.escape(img_url, quote=True)
+        safe_alt = html.escape(alt_text or emoji, quote=True)
+        return f'<img src="{safe_u}" alt="{safe_alt}" loading="lazy" style="max-height:{max_h}px;max-width:90%;object-fit:contain;" />'
+    return render_inline_svg_illustration(emoji=emoji, title=brand_or_label or alt_text, size_px=min(max_h, 108))
 
 
 def lookup_exact_code_image(code: str) -> str | None:
@@ -205,47 +270,26 @@ def lookup_exact_code_image(code: str) -> str | None:
     return None
 
 
-STAPLE_EXACT_IMAGES: dict[str, str] = {
-    "חלב רגיל 3%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
-    "חלב דל שומן 1%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HOX24_L_P_40974_1.png",
-    "חלב שיבולת שועל אלפרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFA60_L_P_5411188127697_1.png",
-    "חלב סויה תנובה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PNS58_L_P_7290119385607_1.png",
-    "מים מינרלים שישייה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png",
-    "סודה קרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
-    "קפה שחור עלית": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SLI52_L_P_7296073134541_1.png",
-    "לחם מחיטה מלאה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG24_L_P_574035_1.png",
-    "לחם לבן פרוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QZY42_L_P_7290018500361_1.png",
-    "פיתות טריות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ODR42_L_P_4685478_1.png",
-    "פסטרמה חזה הודו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png",
-    "כרוב סגול": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
-    "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
-    "ממרח פלפלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
-    "מלפפונים במלח": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VFJ38_L_P_9136982_1.png",
-    "בננות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WWC30_L_P_965253_1.png",
-    "נייר סופג": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
-    "סבון כלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYC50_L_P_4084500853553_1.png",
-}
-_NORM_STAPLE_IMAGES: dict[str, str] = {_norm_simple(k): v for k, v in STAPLE_EXACT_IMAGES.items()}
+def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str = "") -> str | None:
+    """Fast local fallback matching product name & brand against the 567 pre-seeded Shufersal products."""
+    for candidate_name in (staple_alias, name):
+        cn = _norm_simple(candidate_name)
+        if cn and cn in _NORM_STAPLE_IMAGES:
+            return _NORM_STAPLE_IMAGES[cn]
 
-
-def lookup_fuzzy_seed_image(name: str, manufacturer: str = "") -> str | None:
-    """Fast local fallback matching product name & brand against the 500+ pre-seeded Shufersal products."""
-    q_name = _norm_simple(name)
+    q_name = _norm_simple(name) or _norm_simple(staple_alias)
     if not q_name:
         return None
-    if q_name in _NORM_STAPLE_IMAGES:
-        return _NORM_STAPLE_IMAGES[q_name]
-    norm_q = _norm_simple(f"{name} {manufacturer}")
+    norm_q = _norm_simple(f"{name} {manufacturer} {staple_alias}")
     q_parts = [w for w in q_name.split(" ") if len(w) >= 2]
     if not q_parts:
         return None
     head = q_parts[0]
-    q_set = set(_norm_simple(norm_q).split(" ")) - {""}
+    q_set = set(norm_q.split(" ")) - {""}
 
     best_score = 0.0
     best_url: str | None = None
     for s_toks, s_name, s_full, url in _SEED_NAME_INDEX:
-        # Require primary noun overlap to prevent cross-category false matches
         if head not in s_toks and not any(t.startswith(head) or head.startswith(t) for t in s_toks if len(t) >= 3):
             continue
         overlap = len(q_set & s_toks)
@@ -258,7 +302,7 @@ def lookup_fuzzy_seed_image(name: str, manufacturer: str = "") -> str | None:
             best_score = score
             best_url = url
 
-    return best_url if best_score >= 0.72 else None
+    return best_url if best_score >= 0.68 else None
 
 
 def get_product_image_fast(
@@ -266,20 +310,22 @@ def get_product_image_fast(
     name: str = "",
     manufacturer: str = "",
     emoji: str = "🛒",
+    staple_alias: str = "",
 ) -> tuple[str, bool]:
     """
-    Zero-latency image getter returning `(image_url_or_data_uri, is_real_photo)`.
-    Never blocks on network I/O.
+    Zero-latency image getter returning `(https_url_or_empty, is_real_photo)`.
+    Never returns `data:image/svg+xml` so DOMPurify never strips or mangles it!
     """
+    _ = emoji
     exact = lookup_exact_code_image(code)
     if exact:
         return exact, True
 
-    fuzzy = lookup_fuzzy_seed_image(name, manufacturer)
+    fuzzy = lookup_fuzzy_seed_image(name, manufacturer, staple_alias=staple_alias)
     if fuzzy:
         return fuzzy, True
 
-    return build_svg_placeholder_data_uri(emoji=emoji, title=name), False
+    return "", False
 
 
 def _ssl_context() -> ssl.SSLContext | None:
@@ -324,7 +370,6 @@ def extract_shufersal_images_from_html(html_text: str) -> dict[str, str]:
 def harvest_shufersal_search_query(query_text: str, timeout: float = 3.5) -> int:
     """
     Fetch 1 Shufersal Online search page (`?text=<query>`) and cache all ~30-40 product images at once!
-    Returns count of newly cached SKU entries.
     """
     q = (query_text or "").strip()
     if not q:
@@ -363,7 +408,6 @@ def _resolve_single_sku_network(code: str, timeout: float = 3.0) -> tuple[str, s
     if not cands:
         return code, None
 
-    # Prefer short SKU when available for 729000 items, else full code
     search_sku = next((c for c in cands if len(c) < 13), cands[0])
     try:
         shuf_url = f"https://www.shufersal.co.il/online/he/search?text={urllib.parse.quote(search_sku)}"
@@ -375,7 +419,6 @@ def _resolve_single_sku_network(code: str, timeout: float = 3.0) -> tuple[str, s
     except Exception:
         pass
 
-    # Fallback: OpenFoodFacts API for 13-digit EAN
     ean = next((c for c in cands if len(c) == 13 and c.isdigit()), "")
     if ean:
         try:
@@ -399,9 +442,6 @@ def resolve_images_for_items(
 ) -> dict[str, str]:
     """
     Resolve real product photos for a list of Branch 90 items concurrently.
-    1. Checks pre-seeded + SQLite cache immediately.
-    2. Optionally runs 1 batch `context_query` harvest on Shufersal Online (30+ SKUs in 1 call).
-    3. Concurrently resolves up to `max_network_skus` still-missing barcodes via ThreadPoolExecutor(max_workers=6).
     """
     _ensure_db_cache_loaded()
     result: dict[str, str] = {}
@@ -420,7 +460,6 @@ def resolve_images_for_items(
             if (now - neg_ts) > NEGATIVE_TTL_SEC and code not in missing_codes:
                 missing_codes.append(code)
 
-    # Step 2: If there are missing codes and we have a category/brand query, harvest 1 search page first!
     if missing_codes and context_query:
         harvest_shufersal_search_query(context_query, timeout=3.2)
         still_missing: list[str] = []
@@ -432,7 +471,6 @@ def resolve_images_for_items(
                 still_missing.append(code)
         missing_codes = still_missing
 
-    # Step 3: Resolve remaining individual SKUs concurrently (bounded for snappy UI)
     batch = missing_codes[:max_network_skus]
     if batch:
         newly_saved = False
