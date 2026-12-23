@@ -75,23 +75,25 @@ STAPLE_EXACT_IMAGES: dict[str, str] = {
     "מעדן שוקולד": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OUB48_L_P_7290104726712_1.png",
     "קולה זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
     "פחית קוקה קולה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
-    "ספרייט זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
+    "ספרייט זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EAJ38_L_P_7290110115272_1.png",
     "מים מינרלים שישייה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png",
     "סודה קרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
     "קפה שחור עלית": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SLI52_L_P_7296073134541_1.png",
     "נס קפה טסטרס צויס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png",
-    "קפסולות קפה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HLL52_L_P_4607001774556_1.png",
+    "קפסולות קפה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/APS40_L_P_8711000371183_1.png",
     "לחם מחיטה מלאה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG24_L_P_574035_1.png",
     "לחם לבן פרוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QZY42_L_P_7290018500361_1.png",
     "פיתות טריות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ODR42_L_P_4685478_1.png",
     "פסטרמה חזה הודו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png",
+    "עגבניות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTV50_L_P_7296073440314_1.png",
+    "מלפפונים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVY60_L_P_7296073440369_1.png",
     "כרוב סגול": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
     "חציל במיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
-    "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
+    "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VSN20_L_P_120836_1.png",
     "ממרח פלפלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
     "מלפפונים במלח": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VFJ38_L_P_9136982_1.png",
     "במבה אסם": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png",
-    "שוקולד פרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OJN56_L_P_7290119384822_1.png",
+    "שוקולד פרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCU52_L_P_7290119390731_1.png",
     "בננות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WWC30_L_P_965253_1.png",
     "נייר סופג": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
     "סבון כלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYC50_L_P_4084500853553_1.png",
@@ -264,6 +266,24 @@ def render_inline_svg_illustration(emoji: str = "🛒", title: str = "", size_px
     )
 
 
+TRUSTED_IMAGE_HOSTS: tuple[str, ...] = (
+    "res.cloudinary.com",
+    "media.shufersal.co.il",
+    "images.openfoodfacts.org",
+    "static.openfoodfacts.org",
+)
+
+
+def is_trusted_image_url(url: str) -> bool:
+    if not url or not url.startswith("https://"):
+        return False
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        return any(host == h or host.endswith(f".{h}") for h in TRUSTED_IMAGE_HOSTS)
+    except Exception:
+        return False
+
+
 def render_product_visual_html(
     img_url: str,
     alt_text: str,
@@ -273,10 +293,10 @@ def render_product_visual_html(
 ) -> str:
     """
     Return guaranteed-safe, single-line HTML for an image stage:
-    - If `img_url` is a real HTTPS URL, renders `<img>` cleanly.
-    - Otherwise renders a crisp inline `<svg>` badge (never base64 text, never broken img).
+    - If `img_url` is a verified trusted HTTPS URL, renders `<img>` cleanly.
+    - Otherwise renders a crisp inline `<svg>` badge (never base64 text, never untrusted external URL).
     """
-    if img_url and img_url.startswith("https://"):
+    if is_trusted_image_url(img_url):
         safe_u = html.escape(img_url, quote=True)
         safe_alt = html.escape(alt_text or emoji, quote=True)
         return f'<img src="{safe_u}" alt="{safe_alt}" loading="lazy" style="max-height:{max_h}px;max-width:90%;object-fit:contain;" />'
@@ -365,7 +385,7 @@ def get_product_image_fast(
 
 def _ssl_context() -> ssl.SSLContext | None:
     try:
-        return ssl._create_unverified_context()
+        return ssl.create_default_context()
     except Exception:
         return None
 
@@ -381,7 +401,7 @@ def _http_get_text(url: str, timeout: float = 3.2) -> str:
     }
     req = urllib.request.Request(url, headers=headers, method="GET")
     with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+        return resp.read(4 * 1024 * 1024).decode("utf-8", errors="replace")
 
 
 def extract_shufersal_images_from_html(html_text: str) -> dict[str, str]:

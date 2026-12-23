@@ -215,25 +215,31 @@ def _write_local_state(data: dict[str, Any]) -> bool:
     except Exception as exc:
         log_event("WARN", f"SQLite write error: {exc}")
 
+    tmp_path = f"{JSON_BACKUP_PATH}.tmp"
     try:
-        with open(JSON_BACKUP_PATH, "w", encoding="utf-8") as f:
+        with open(tmp_path, "w", encoding="utf-8") as f:
             f.write(serialized)
+        os.replace(tmp_path, JSON_BACKUP_PATH)
         ok = True
     except Exception:
-        pass
+        try:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except Exception:
+            pass
     return ok
 
 
 def _normalize_shopping_item(raw_item: Any) -> dict[str, Any] | None:
-    """Upgrade legacy string/dict shopping items into the enriched v2 schema."""
+    """Upgrade legacy string/dict shopping items into the enriched v2 schema with bounded safe field sizes."""
     if isinstance(raw_item, str):
-        clean = raw_item.strip()
+        clean = raw_item.strip()[:160]
         if not clean:
             return None
         return {
             "item": clean,
-            "base_name": _strip_leading_emoji(clean.split("(")[0]).strip(),
-            "emoji": _extract_leading_emoji(clean),
+            "base_name": _strip_leading_emoji(clean.split("(")[0]).strip()[:120],
+            "emoji": _extract_leading_emoji(clean)[:8],
             "note": "",
             "qty": 1,
             "votes": 1,
@@ -242,27 +248,31 @@ def _normalize_shopping_item(raw_item: Any) -> dict[str, Any] | None:
             "added_ts": "",
         }
     if isinstance(raw_item, dict):
-        item_label = str(raw_item.get("item", "")).strip()
+        item_label = str(raw_item.get("item", "")).strip()[:160]
         if not item_label:
             return None
-        base_name = str(raw_item.get("base_name", "")).strip()
+        base_name = str(raw_item.get("base_name", "")).strip()[:120]
         if not base_name:
-            base_name = _strip_leading_emoji(item_label.split("(")[0]).strip()
+            base_name = _strip_leading_emoji(item_label.split("(")[0]).strip()[:120]
         raw_reqs = raw_item.get("requesters", [])
-        requesters = [str(r).strip() for r in raw_reqs if str(r).strip()] if isinstance(raw_reqs, list) else []
+        requesters = (
+            [str(r).strip()[:50] for r in raw_reqs[:20] if str(r).strip()]
+            if isinstance(raw_reqs, list)
+            else []
+        )
         return {
             "item": item_label,
             "base_name": base_name,
-            "emoji": str(raw_item.get("emoji") or _extract_leading_emoji(item_label) or "📦"),
-            "note": str(raw_item.get("note", "")).strip(),
-            "qty": max(1, int(raw_item.get("qty", 1) or 1)),
+            "emoji": str(raw_item.get("emoji") or _extract_leading_emoji(item_label) or "📦")[:8],
+            "note": str(raw_item.get("note", "")).strip()[:140],
+            "qty": min(99, max(1, int(raw_item.get("qty", 1) or 1))),
             "votes": max(1, int(raw_item.get("votes", 1) or 1)),
             "urgent": bool(raw_item.get("urgent", False)),
-            "date": str(raw_item.get("date") or now_ist_str("%d/%m/%Y")),
-            "added_ts": str(raw_item.get("added_ts", "")),
-            "shufersal_code": str(raw_item.get("shufersal_code", "")).strip(),
+            "date": str(raw_item.get("date") or now_ist_str("%d/%m/%Y"))[:24],
+            "added_ts": str(raw_item.get("added_ts", ""))[:32],
+            "shufersal_code": str(raw_item.get("shufersal_code", "")).strip()[:32],
             "custom_price": raw_item.get("custom_price"),
-            "image_url": str(raw_item.get("image_url", "")).strip(),
+            "image_url": str(raw_item.get("image_url", "")).strip()[:500],
             "requesters": requesters,
         }
     return None
@@ -303,14 +313,14 @@ def normalize_db_schema(raw_data: Any) -> tuple[dict[str, Any], bool]:
             has_other = False
             for entry in items:
                 if isinstance(entry, dict) and entry.get("name"):
-                    p_name = str(entry["name"]).strip()
-                    p_emoji = str(entry.get("emoji") or "📦").strip()
+                    p_name = str(entry["name"]).strip()[:80]
+                    p_emoji = str(entry.get("emoji") or "📦").strip()[:8]
                     if p_name == "אחר":
                         has_other = True
                     valid_items.append({"name": p_name, "emoji": p_emoji})
             if not has_other:
                 valid_items.append({"name": "אחר", "emoji": "❓"})
-            cleaned_cats[str(cat_name)] = valid_items
+            cleaned_cats[str(cat_name)[:80]] = valid_items
         if not cleaned_cats:
             cleaned_cats = copy.deepcopy(DEFAULT_CATEGORIES)
             healed_categories = True
@@ -319,7 +329,7 @@ def normalize_db_schema(raw_data: Any) -> tuple[dict[str, Any], bool]:
     raw_list = data.get("shopping_list", [])
     norm_list: list[dict[str, Any]] = []
     if isinstance(raw_list, list):
-        for entry in raw_list:
+        for entry in raw_list[:200]:
             norm = _normalize_shopping_item(entry)
             if norm:
                 norm_list.append(norm)
@@ -333,11 +343,9 @@ def normalize_db_schema(raw_data: Any) -> tuple[dict[str, Any], bool]:
     return data, healed_categories
 
 
-def _ssl_ctx() -> ssl.SSLContext | None:
-    try:
-        return ssl._create_unverified_context()
-    except Exception:
-        return None
+def _ssl_ctx() -> ssl.SSLContext:
+    """Use verified default TLS context so JSONBIN_API_KEY is never transmitted over unverified SSL."""
+    return ssl.create_default_context()
 
 
 def _jsonbin_get(api_key: str, bin_id: str) -> tuple[dict[str, Any] | None, str]:

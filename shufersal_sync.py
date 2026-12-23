@@ -99,15 +99,24 @@ def _extract_blob_links(category_html: str) -> list[dict[str, str]]:
     return sorted(deduped.values(), key=lambda x: x["sort_key"], reverse=True)
 
 
+MAX_XML_BYTES = 80 * 1024 * 1024  # 80 MB safety cap against decompression bombs
+
+
 def _decompress_xml_bytes(raw: bytes) -> str:
-    """Decompress .gz or .zip (or plain XML) and decode Hebrew encodings cleanly."""
+    """Decompress .gz or .zip (or plain XML) with bounded memory cap and decode Hebrew encodings cleanly."""
     payload = raw
     if raw[:2] == b"\x1f\x8b":
-        payload = gzip.decompress(raw)
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
+            payload = gz.read(MAX_XML_BYTES + 1)
+            if len(payload) > MAX_XML_BYTES:
+                raise ValueError("Decompressed XML exceeds 80 MB safety limit.")
     elif raw[:4] == b"PK\x03\x04":
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
             names = zf.namelist()
             if names:
+                info = zf.getinfo(names[0])
+                if info.file_size > MAX_XML_BYTES:
+                    raise ValueError("ZIP XML member exceeds 80 MB safety limit.")
                 payload = zf.read(names[0])
 
     for enc in ("utf-8-sig", "utf-8", "cp1255", "iso-8859-8", "utf-16"):
@@ -273,20 +282,25 @@ def export_to_excel(catalog_data: dict[str, Any], excel_path: str) -> None:
         cell.font = header_font
         cell.alignment = right_align
 
+    def _safe_cell(val: Any) -> Any:
+        if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+            return f"'{val}"
+        return val
+
     for item in catalog_data.get("items", []):
         qty_str = f"{item.get('quantity', '')} {item.get('unit_qty', '')}".strip()
         promos_str = " | ".join(item.get("promos", []))
         ws.append(
             [
-                item.get("code", ""),
-                item.get("name", ""),
-                item.get("manufacturer", ""),
-                qty_str,
-                item.get("unit_of_measure", ""),
+                _safe_cell(item.get("code", "")),
+                _safe_cell(item.get("name", "")),
+                _safe_cell(item.get("manufacturer", "")),
+                _safe_cell(qty_str),
+                _safe_cell(item.get("unit_of_measure", "")),
                 item.get("price", 0.0),
                 item.get("unit_price", 0.0),
-                promos_str,
-                item.get("updated_at", ""),
+                _safe_cell(promos_str),
+                _safe_cell(item.get("updated_at", "")),
             ]
         )
 

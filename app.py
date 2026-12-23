@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import copy
+import hmac
 import html
 import io
 import os
+import time
 import urllib.parse
 from typing import Any
 
@@ -66,6 +68,39 @@ from storage import (
     save_all_data,
 )
 
+_ALLOWED_IMG_HOSTS = (
+    "res.cloudinary.com",
+    "media.shufersal.co.il",
+    "images.openfoodfacts.org",
+    "static.openfoodfacts.org",
+)
+
+
+def is_safe_img_url(url: str) -> bool:
+    if not url or not url.startswith("https://"):
+        return False
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        return any(host == h or host.endswith(f".{h}") for h in _ALLOWED_IMG_HOSTS)
+    except Exception:
+        return False
+
+
+def safe_excel_cell(val: Any) -> Any:
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{val}"
+    return val
+
+
+def redact_sensitive_text(text: str, secret_vals: list[str]) -> str:
+    if not text:
+        return ""
+    cleaned = text
+    for sec in secret_vals:
+        if sec and len(sec) >= 4 and sec in cleaned:
+            cleaned = cleaned.replace(sec, "***REDACTED***")
+    return cleaned
+
 
 def translate_logs_safe(logs_txt: str) -> str:
     if not logs_txt:
@@ -83,7 +118,7 @@ def compact_html(raw_html: str) -> str:
 
 # --- הגדרות עמוד ---
 st.set_page_config(
-    page_title="CaPow Smart Fridge 3.5 ⚡",
+    page_title="CaPow Smart Fridge 3.6 ⚡",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -108,6 +143,9 @@ for key_name, default_val in [
     ("dialog_added_count", 0),
     ("inline_selected_family", None),
     ("buyer_area_open", False),
+    ("failed_pw_attempts", 0),
+    ("pw_lockout_until", 0.0),
+    ("last_manual_sync_ts", 0.0),
 ]:
     if key_name not in st.session_state:
         st.session_state[key_name] = default_val
@@ -146,6 +184,11 @@ APP_UI_EXTRA: dict[str, dict[str, str]] = {
         "buyer_clear_all": "🗑️ רוקן את כל הסל (סיום קנייה מלאה)",
         "toast_all_cleared": "הסל נוקה במלואו! ({n} מוצרים הועברו להיסטוריה) ⚡",
         "del_item_help": "הסר מוצר מהסל",
+        "buyer_none_checked": "⚠️ לא סומן אף מוצר ב-✓! סמנו את המוצרים שנאספו או לחצו על 'רוקן את כל הסל'.",
+        "pw_not_configured": "🔒 לא הוגדרה סיסמה ב-Streamlit Secrets (הגדירו ADMIN_PASSWORD או BUYER_PASSWORD בהגדרות האפליקציה).",
+        "pw_locked": "🔒 יותר מדי ניסיונות שגויים — אנא המתינו {sec} שניות ונסו שוב.",
+        "sync_cooldown": "⏳ סנכרון בוצע ממש עכשיו — ניתן לסנכרן שוב בעוד {sec} שניות.",
+        "diag_admin_lbl": "סיסמת מנהל לבדיקות ענן וצפייה בלוגים:",
     },
     "ru": {
         "top_cart_title": "🛒 Что уже в корзине офиса",
@@ -159,6 +202,11 @@ APP_UI_EXTRA: dict[str, dict[str, str]] = {
         "buyer_clear_all": "🗑️ Очистить всю корзину (покупка завершена)",
         "toast_all_cleared": "Корзина полностью очищена! (Товаров куплено: {n}) ⚡",
         "del_item_help": "Удалить товар из корзины",
+        "buyer_none_checked": "⚠️ Ни один товар не отмечен галочкой ✓! Отметьте собранные товары или нажмите «Очистить всю корзину».",
+        "pw_not_configured": "🔒 Пароль не настроен в Streamlit Secrets (добавьте ADMIN_PASSWORD или BUYER_PASSWORD в настройках).",
+        "pw_locked": "🔒 Слишком много неверных попыток — подождите {sec} сек.",
+        "sync_cooldown": "⏳ Синхронизация только что выполнена — повторить можно через {sec} сек.",
+        "diag_admin_lbl": "Пароль администратора для проверки облака и просмотра логов:",
     },
 }
 
@@ -167,6 +215,31 @@ def app_tr(key: str, **kwargs: Any) -> str:
     tbl = APP_UI_EXTRA.get(LANG, APP_UI_EXTRA["he"])
     tmpl = tbl.get(key, APP_UI_EXTRA["he"].get(key, key))
     return tmpl.format(**kwargs) if kwargs else tmpl
+
+
+def check_password_secure(entered: str, expected: str, empty_msg_key: str, wrong_msg_key: str) -> tuple[bool, str]:
+    """Constant-time password check with session brute-force cooldown and zero hardcoded fallback secrets."""
+    if not expected:
+        return False, app_tr("pw_not_configured")
+    now_ts = time.monotonic()
+    lock_until = float(st.session_state.get("pw_lockout_until", 0.0) or 0.0)
+    if now_ts < lock_until:
+        rem = max(1, int(lock_until - now_ts))
+        return False, app_tr("pw_locked", sec=rem)
+    if not entered:
+        return False, tr(LANG, empty_msg_key) if empty_msg_key else ""
+    is_match = hmac.compare_digest(entered.encode("utf-8"), expected.encode("utf-8"))
+    if is_match:
+        st.session_state["failed_pw_attempts"] = 0
+        st.session_state["pw_lockout_until"] = 0.0
+        return True, ""
+    fails = int(st.session_state.get("failed_pw_attempts", 0) or 0) + 1
+    st.session_state["failed_pw_attempts"] = fails
+    if fails >= 5:
+        st.session_state["pw_lockout_until"] = now_ts + 30.0
+        st.session_state["failed_pw_attempts"] = 0
+        return False, app_tr("pw_locked", sec=30)
+    return False, tr(LANG, wrong_msg_key)
 
 
 def disp_name(text_he: str) -> str:
@@ -716,6 +789,19 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover {{
     box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08) !important;
 }}
 div[data-testid="stAlert"] {{ direction: {DIR_VAL} !important; text-align: {ALIGN_VAL} !important; border-radius: 14px !important; }}
+@media (max-width: 768px) {{
+    .stApp .block-container {{
+        padding-top: 3.4rem !important;
+        padding-left: 0.7rem !important;
+        padding-right: 0.7rem !important;
+    }}
+    .capow-hero {{ padding: 16px 18px; border-radius: 18px; }}
+    .hero-title {{ font-size: 1.48rem; }}
+    .hero-sub {{ font-size: 0.85rem; }}
+    .top-cart-header {{ padding: 10px 12px; }}
+    .top-cart-title {{ font-size: 1.02rem; }}
+    .top-cart-total {{ width: 100%; text-align: center !important; }}
+}}
 </style>""",
     unsafe_allow_html=True,
 )
@@ -725,13 +811,14 @@ if st.session_state["pending_toast"]:
     st.toast(msg, icon=icn)
     st.session_state["pending_toast"] = None
 
-# --- קריאת סודות בצורה בטוחה ---
+# --- קריאת סודות בצורה מאובטחת (ללא סיסמאות קשיחות בקוד פומבי!) ---
 JSONBIN_API_KEY = get_secret_safe(st, "JSONBIN_API_KEY", "")
 JSONBIN_BIN_ID = get_secret_safe(st, "JSONBIN_BIN_ID", "")
-ADMIN_PASSWORD = get_secret_safe(st, "ADMIN_PASSWORD", "capow2026")
-BUYER_PASSWORD = get_secret_safe(st, "BUYER_PASSWORD", "1234")
+ADMIN_PASSWORD = get_secret_safe(st, "ADMIN_PASSWORD", "")
+BUYER_PASSWORD = get_secret_safe(st, "BUYER_PASSWORD", "") or ADMIN_PASSWORD
+_SENSITIVE_SECRETS = [s for s in (JSONBIN_API_KEY, JSONBIN_BIN_ID, ADMIN_PASSWORD, BUYER_PASSWORD) if s]
 
-INDEX_SCHEMA_VERSION = "v3.4_bilingual_clean"
+INDEX_SCHEMA_VERSION = "v3.6_qa_hardened"
 
 
 # --- טעינה חכמה וסינכרון יומי ב-06:00 של מלאי שופרסל רחוב האנרגיה 77 (סניף 90) ---
@@ -1045,17 +1132,17 @@ def safe_build_cart_excel_bytes(
             ru_reqs = [translate_product_name_ru(str(x)) for x in (row.get("requesters") or [])]
             ws.append(
                 [
-                    translate_aisle_ru(row.get("aisle", "")),
-                    translate_product_name_ru(row.get("item", "")),
-                    row.get("qty", 1),
+                    safe_excel_cell(translate_aisle_ru(row.get("aisle", ""))),
+                    safe_excel_cell(translate_product_name_ru(row.get("item", ""))),
+                    int(row.get("qty", 1)),
                     "Срочно 🚨" if row.get("urgent") else "Обычно",
-                    ", ".join(ru_reqs),
+                    safe_excel_cell(", ".join(ru_reqs)),
                     stock_str,
-                    translate_product_name_ru(row.get("matched_name", "")),
-                    row.get("matched_code", ""),
+                    safe_excel_cell(translate_product_name_ru(row.get("matched_name", ""))),
+                    safe_excel_cell(row.get("matched_code", "")),
                     row.get("unit_price") or "",
                     round(row["line_total"], 2) if row.get("line_total") else "",
-                    translate_promo_ru(row.get("promo_text", "")),
+                    safe_excel_cell(translate_promo_ru(row.get("promo_text", ""))),
                 ]
             )
         else:
@@ -1066,17 +1153,17 @@ def safe_build_cart_excel_bytes(
             )
             ws.append(
                 [
-                    row.get("aisle", ""),
-                    row.get("item", ""),
-                    row.get("qty", 1),
+                    safe_excel_cell(row.get("aisle", "")),
+                    safe_excel_cell(row.get("item", "")),
+                    int(row.get("qty", 1)),
                     "דחוף 🚨" if row.get("urgent") else "רגיל",
-                    ", ".join(row.get("requesters") or []),
+                    safe_excel_cell(", ".join(row.get("requesters") or [])),
                     stock_str,
-                    row.get("matched_name", ""),
-                    row.get("matched_code", ""),
+                    safe_excel_cell(row.get("matched_name", "")),
+                    safe_excel_cell(row.get("matched_code", "")),
                     row.get("unit_price") or "",
                     round(row["line_total"], 2) if row.get("line_total") else "",
-                    row.get("promo_text", ""),
+                    safe_excel_cell(row.get("promo_text", "")),
                 ]
             )
 
@@ -1201,7 +1288,7 @@ def render_visual_product_grid(
                         emoji=emoji_default,
                         shufersal_code=code,
                         custom_price=price if price > 0 else None,
-                        image_url=img_url if img_url.startswith("https://") else "",
+                        image_url=img_url if is_safe_img_url(img_url) else "",
                         from_dialog=inside_dialog,
                     )
                     st.rerun()
@@ -1287,6 +1374,7 @@ def render_family_shelf_explorer(
         within_q_raw = st.text_input(
             tr(LANG, "within_lbl"),
             placeholder=tr(LANG, "within_ph"),
+            max_chars=60,
             key=search_key,
         )
         within_q = normalize_search_query_bilingual(within_q_raw)
@@ -1390,7 +1478,7 @@ for orig_idx, cart_item in enumerate(shopping_list):
         missing_in_branch_count += 1
 
     thumb_url = cart_item.get("image_url") or ""
-    if not thumb_url or not thumb_url.startswith("https://"):
+    if not is_safe_img_url(thumb_url):
         thumb_url, _ = get_product_image_fast(
             code=matched_code,
             name=matched_name or b_name,
@@ -1454,7 +1542,7 @@ st.markdown(
         f"""
         <div class="capow-hero" dir="{DIR_VAL}">
             <div class="hero-badge">{html.escape(sync_badge_txt)}</div>
-            <h1 class="hero-title">{html.escape(tr(LANG, 'page_title'))} <span class="hero-accent">CaPow 3.5</span> ⚡</h1>
+            <h1 class="hero-title">{html.escape(tr(LANG, 'page_title'))} <span class="hero-accent">CaPow 3.6</span> ⚡</h1>
             <p class="hero-sub">{html.escape(tr(LANG, 'hero_sub'))}</p>
         </div>
         """
@@ -1777,13 +1865,21 @@ with st.container(border=True):
                         buyer_password_input = st.text_input(
                             tr(LANG, "buyer_pwd_lbl"),
                             type="password",
+                            max_chars=64,
                             key="buyer_pwd_input",
                         )
                     with b_col2:
                         st.write("")
                         st.write("")
                         if st.button(tr(LANG, "buyer_submit"), key="buyer_clean_checked_btn", type="primary", use_container_width=True):
-                            if buyer_password_input == BUYER_PASSWORD:
+                            pw_ok, pw_err = check_password_secure(
+                                buyer_password_input, BUYER_PASSWORD, "buyer_pwd_empty", "buyer_pwd_wrong"
+                            )
+                            if not pw_ok:
+                                st.warning(pw_err) if buyer_password_input == "" or not BUYER_PASSWORD else st.error(pw_err)
+                            elif checked_count == 0:
+                                st.warning(app_tr("buyer_none_checked"))
+                            else:
                                 remaining_items = []
                                 bought_records = []
                                 bought_ts = now_ist_str("%d/%m/%Y %H:%M")
@@ -1812,16 +1908,17 @@ with st.container(border=True):
                                     )
                                     st.rerun()
                                 else:
-                                    st.error(save_msg)
-                            elif buyer_password_input == "":
-                                st.warning(tr(LANG, "buyer_pwd_empty"))
-                            else:
-                                st.error(tr(LANG, "buyer_pwd_wrong"))
+                                    st.error(redact_sensitive_text(save_msg, _SENSITIVE_SECRETS))
                     with b_col3:
                         st.write("")
                         st.write("")
                         if st.button(app_tr("buyer_clear_all"), key="buyer_clear_all_btn", type="secondary", use_container_width=True):
-                            if buyer_password_input == BUYER_PASSWORD:
+                            pw_ok, pw_err = check_password_secure(
+                                buyer_password_input, BUYER_PASSWORD, "buyer_pwd_empty", "buyer_pwd_wrong"
+                            )
+                            if not pw_ok:
+                                st.warning(pw_err) if buyer_password_input == "" or not BUYER_PASSWORD else st.error(pw_err)
+                            else:
                                 bought_ts = now_ist_str("%d/%m/%Y %H:%M")
                                 bought_records = [
                                     {
@@ -1844,11 +1941,7 @@ with st.container(border=True):
                                     )
                                     st.rerun()
                                 else:
-                                    st.error(save_msg)
-                            elif buyer_password_input == "":
-                                st.warning(tr(LANG, "buyer_pwd_empty"))
-                            else:
-                                st.error(tr(LANG, "buyer_pwd_wrong"))
+                                    st.error(redact_sensitive_text(save_msg, _SENSITIVE_SECRETS))
 
 st.write("")
 
@@ -1859,12 +1952,14 @@ with st.container(border=True):
         st.text_input(
             tr(LANG, "req_label"),
             key="requester_name",
+            max_chars=40,
             placeholder=tr(LANG, "req_ph"),
         )
     with p_c2:
         st.text_input(
             tr(LANG, "note_label"),
             key="user_note",
+            max_chars=120,
             placeholder=tr(LANG, "note_ph"),
         )
     with p_c3:
@@ -1889,6 +1984,7 @@ with tab_supermarket:
         global_visual_q_raw = st.text_input(
             tr(LANG, "search_lbl"),
             placeholder=tr(LANG, "search_ph"),
+            max_chars=80,
             key="global_visual_search",
         ).strip()
         global_visual_q = normalize_search_query_bilingual(global_visual_q_raw)
@@ -1949,6 +2045,7 @@ with tab_supermarket:
     for f_idx, fam in enumerate(SMART_FAMILIES):
         fid = fam["id"]
         f_title_disp, f_sub_disp, _ = disp_family_meta(fam)
+        safe_fam_emoji = html.escape(str(fam["emoji"]))
         hero_img = FAMILY_HERO_IMAGES.get(fid, "")
         cat_vis_html = render_product_visual_html(
             img_url=hero_img,
@@ -1965,7 +2062,7 @@ with tab_supermarket:
                         f"""
                         <div class="cat-shelf-card" dir="{DIR_VAL}">
                             <div class="cat-img-wrap">{cat_vis_html}</div>
-                            <div class="cat-title">{fam['emoji']} {html.escape(f_title_disp)}</div>
+                            <div class="cat-title">{safe_fam_emoji} {html.escape(f_title_disp)}</div>
                             <div class="cat-sub">{html.escape(f_sub_disp)}</div>
                         </div>
                         """
@@ -1993,6 +2090,7 @@ with tab_office_quick:
             for idx, item in enumerate(items):
                 p_name_he = item["name"]
                 p_emj = item.get("emoji", "📦")
+                safe_p_emj = html.escape(str(p_emj))
                 in_c = cart_qty_by_norm.get(normalize_hebrew(p_name_he), 0)
 
                 with q_cols[idx % 4]:
@@ -2060,7 +2158,7 @@ with tab_office_quick:
                                     f"""
                                     <div dir="{DIR_VAL}" style="direction:{DIR_VAL};text-align:{ALIGN_VAL};">
                                         <div class="prod-stage">{promo_badge}{incart_badge}{vis_html}</div>
-                                        <div class="prod-title">{p_emj} {html.escape(p_name_loc)}</div>
+                                        <div class="prod-title">{safe_p_emj} {html.escape(p_name_loc)}</div>
                                         <div class="prod-meta-row">
                                             <span class="prod-price">{price_lbl}</span>
                                             <span class="prod-weight">{tr(LANG, 'branch_short')}</span>
@@ -2079,7 +2177,7 @@ with tab_office_quick:
                                     "name": p_name_he,
                                     "emoji": p_emj,
                                     "shufersal_code": matched_code,
-                                    "image_url": img_u if img_u.startswith("https://") else "",
+                                    "image_url": img_u if is_safe_img_url(img_u) else "",
                                 },
                                 use_container_width=True,
                             )
@@ -2101,6 +2199,7 @@ with tab_smart_deals:
         sug_cols = st.columns(min(4, max(2, len(insights["restock_suggestions"]))))
         for s_idx, sug in enumerate(insights["restock_suggestions"]):
             em = sug.get("emoji", "⚡")
+            safe_em = html.escape(str(em))
             sug_he = sug["name"]
             sug_disp = disp_name(sug_he)
             m_info = match_product_in_branch(sug_he, shufersal_index)
@@ -2119,7 +2218,7 @@ with tab_smart_deals:
                             f"""
                             <div dir="{DIR_VAL}" style="direction:{DIR_VAL};text-align:{ALIGN_VAL};">
                                 <div class="prod-stage" style="height:105px;">{sug_vis}</div>
-                                <div class="prod-title">{em} {html.escape(sug_disp)}</div>
+                                <div class="prod-title">{safe_em} {html.escape(sug_disp)}</div>
                                 <div style="font-size:0.76rem;color:#64748b;margin-bottom:6px;">
                                     {html.escape(tr(LANG, 'ordered_n_times', n=sug['count']))}
                                 </div>
@@ -2162,7 +2261,7 @@ with tab_smart_deals:
         st.markdown(tr(LANG, "top_fav_hdr"))
         st.markdown(
             "  •  ".join(
-                f"**{disp_name(f['name'])}** ({f['count']} {tr(LANG, 'orders_word')})"
+                f"**{html.escape(disp_name(f['name']))}** ({int(f['count'])} {tr(LANG, 'orders_word')})"
                 for f in insights["top_favorites"]
             )
         )
@@ -2189,21 +2288,27 @@ with st.expander(tr(LANG, "sync_exp"), expanded=False):
     b_sync_col, b_xlsx_col = st.columns(2)
     with b_sync_col:
         if st.button(tr(LANG, "sync_now_btn"), type="primary", use_container_width=True):
-            with st.spinner(tr(LANG, "sync_spinner")):
-                try:
-                    updated = sync_branch_catalog(
-                        store_id=DEFAULT_STORE_ID,
-                        json_path=JSON_OUTPUT_PATH,
-                        excel_path=EXCEL_OUTPUT_PATH,
-                    )
-                    st.cache_resource.clear()
-                    st.session_state["pending_toast"] = (
-                        f"✅ {updated['total_items']:,}",
-                        "🏪",
-                    )
-                    st.rerun()
-                except Exception as exc:
-                    st.error(str(exc))
+            now_mono = time.monotonic()
+            last_sync_mono = float(st.session_state.get("last_manual_sync_ts", 0.0) or 0.0)
+            if (now_mono - last_sync_mono) < 60.0:
+                st.warning(app_tr("sync_cooldown", sec=max(1, int(60.0 - (now_mono - last_sync_mono)))))
+            else:
+                st.session_state["last_manual_sync_ts"] = now_mono
+                with st.spinner(tr(LANG, "sync_spinner")):
+                    try:
+                        updated = sync_branch_catalog(
+                            store_id=DEFAULT_STORE_ID,
+                            json_path=JSON_OUTPUT_PATH,
+                            excel_path=EXCEL_OUTPUT_PATH,
+                        )
+                        st.cache_resource.clear()
+                        st.session_state["pending_toast"] = (
+                            f"✅ {updated['total_items']:,}",
+                            "🏪",
+                        )
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(redact_sensitive_text(str(exc), _SENSITIVE_SECRETS))
 
     with b_xlsx_col:
         if shufersal_catalog:
@@ -2247,15 +2352,25 @@ with st.expander(tr(LANG, "admin_exp")):
         st.caption(tr(LANG, "qr_tip"))
 
     with adm_tab_edit:
-        admin_pwd = st.text_input(tr(LANG, "adm_pwd_lbl"), type="password", key="admin_password_input")
-        if admin_pwd == ADMIN_PASSWORD:
+        admin_pwd = st.text_input(
+            tr(LANG, "adm_pwd_lbl"),
+            type="password",
+            max_chars=64,
+            key="admin_password_input",
+        )
+        if admin_pwd:
+            adm_ok, adm_err = check_password_secure(admin_pwd, ADMIN_PASSWORD, "", "adm_wrong")
+        else:
+            adm_ok, adm_err = False, ""
+
+        if adm_ok:
             st.success(tr(LANG, "adm_ok"))
             tab_add_cat, tab_edit_prod, tab_restore = st.tabs(
                 [tr(LANG, "adm_t1"), tr(LANG, "adm_t2"), tr(LANG, "adm_t3")]
             )
 
             with tab_add_cat:
-                new_cat_name = st.text_input(tr(LANG, "new_cat_lbl"), key="new_cat_input")
+                new_cat_name = st.text_input(tr(LANG, "new_cat_lbl"), max_chars=50, key="new_cat_input").strip()
                 if st.button(tr(LANG, "add_cat_btn"), type="primary"):
                     if new_cat_name and new_cat_name not in db_data["categories"]:
                         db_data["categories"][new_cat_name] = [{"name": "אחר", "emoji": "❓"}]
@@ -2289,8 +2404,12 @@ with st.expander(tr(LANG, "admin_exp")):
                     if cat_to_edit:
                         st.markdown(tr(LANG, "add_prod_hdr"))
                         c_name, c_emj, c_btn = st.columns([3, 1, 1.2])
-                        new_p_name = c_name.text_input(tr(LANG, "prod_name_lbl"), key=f"p_name_{cat_to_edit}").strip()
-                        new_p_emoji = c_emj.text_input(tr(LANG, "prod_emj_lbl"), key=f"p_emj_{cat_to_edit}").strip()
+                        new_p_name = c_name.text_input(
+                            tr(LANG, "prod_name_lbl"), max_chars=60, key=f"p_name_{cat_to_edit}"
+                        ).strip()
+                        new_p_emoji = c_emj.text_input(
+                            tr(LANG, "prod_emj_lbl"), max_chars=8, key=f"p_emj_{cat_to_edit}"
+                        ).strip()
 
                         if c_btn.button(tr(LANG, "add_prod_btn"), type="primary"):
                             if new_p_name:
@@ -2308,7 +2427,7 @@ with st.expander(tr(LANG, "admin_exp")):
                         st.markdown(tr(LANG, "existing_prods_hdr"))
                         for p_idx, p in enumerate(db_data["categories"][cat_to_edit]):
                             col1, col2 = st.columns([4, 1])
-                            col1.markdown(f"{p['emoji']} {disp_name(p['name'])}")
+                            col1.text(f"{p['emoji']} {disp_name(p['name'])}")
                             if p["name"] != "אחר":
                                 if col2.button("🗑️", key=f"del_{cat_to_edit}_{p_idx}_{p['name']}", type="secondary"):
                                     db_data["categories"][cat_to_edit].pop(p_idx)
@@ -2324,10 +2443,10 @@ with st.expander(tr(LANG, "admin_exp")):
                     ok, _ = save_all_data(db_data, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
                     if ok:
                         st.rerun()
-        elif admin_pwd != "":
-            st.error(tr(LANG, "adm_wrong"))
+        elif adm_err:
+            st.error(adm_err)
 
-# --- אבחון שרת, אחסון ולוגים ---
+# --- אבחון שרת, אחסון ולוגים (מוגן בסיסמת מנהל למניעת דליפת לוגים ושריפת מכסת ענן) ---
 with st.expander(tr(LANG, "diag_exp")):
     st_status = get_storage_status()
     mode_label = {
@@ -2337,26 +2456,36 @@ with st.expander(tr(LANG, "diag_exp")):
     }.get(st_status.get("mode", ""), st_status.get("mode", ""))
 
     st.markdown(f"{tr(LANG, 'db_mode_lbl')} {mode_label}")
-    if st_status.get("last_error"):
-        st.caption(f"{tr(LANG, 'last_err_lbl')} `{st_status['last_error']}`")
+    st.caption(f"{tr(LANG, 'last_sync_lbl')} `{st_status.get('last_sync_ist', '')}`")
 
-    d_c1, d_c2 = st.columns(2)
-    with d_c1:
-        if st.button(tr(LANG, "test_cloud_btn"), type="secondary", use_container_width=True):
-            refreshed = load_all_data(
-                api_key=JSONBIN_API_KEY,
-                bin_id=JSONBIN_BIN_ID,
-                force_cloud_refresh=True,
-            )
-            ok, msg = save_all_data(refreshed, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
-            if ok:
-                st.success("OK ⚡")
-            else:
-                st.error(msg)
-    with d_c2:
-        st.caption(f"{tr(LANG, 'last_sync_lbl')} `{st_status.get('last_sync_ist', '')}`")
+    diag_pwd = st.text_input(
+        app_tr("diag_admin_lbl"),
+        type="password",
+        max_chars=64,
+        key="diag_admin_pwd_input",
+    )
+    if diag_pwd:
+        diag_ok, diag_err = check_password_secure(diag_pwd, ADMIN_PASSWORD, "", "adm_wrong")
+        if diag_ok:
+            if st_status.get("last_error"):
+                safe_err = redact_sensitive_text(str(st_status["last_error"]), _SENSITIVE_SECRETS)
+                st.caption(f"{tr(LANG, 'last_err_lbl')} `{safe_err}`")
 
-    logs_txt = read_logs()
-    if logs_txt:
-        disp_logs = translate_logs_safe(logs_txt) if IS_RU else logs_txt
-        st.text_area(tr(LANG, "logs_lbl"), disp_logs, height=140, disabled=True)
+            if st.button(tr(LANG, "test_cloud_btn"), type="secondary", use_container_width=True):
+                refreshed = load_all_data(
+                    api_key=JSONBIN_API_KEY,
+                    bin_id=JSONBIN_BIN_ID,
+                    force_cloud_refresh=True,
+                )
+                ok, msg = save_all_data(refreshed, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
+                if ok:
+                    st.success("OK ⚡")
+                else:
+                    st.error(redact_sensitive_text(msg, _SENSITIVE_SECRETS))
+
+            logs_txt = redact_sensitive_text(read_logs(), _SENSITIVE_SECRETS)
+            if logs_txt:
+                disp_logs = translate_logs_safe(logs_txt) if IS_RU else logs_txt
+                st.text_area(tr(LANG, "logs_lbl"), disp_logs, height=140, disabled=True)
+        elif diag_err:
+            st.error(diag_err)
