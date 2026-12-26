@@ -1,0 +1,46 @@
+name: Daily Shufersal HaEnergia 77 Sync
+
+on:
+  schedule:
+    # Runs at 03:00 UTC and 04:00 UTC; --only-at-6am-ist executes only when
+    # Asia/Jerusalem local time is 06:00 AM (handles both Summer IDT and Winter IST).
+    - cron: '0 3,4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-shufersal-branch-90:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Excel export dependency
+        run: python -m pip install --upgrade pip openpyxl
+
+      - name: Fetch Shufersal Express HaEnergia 77 (Branch 90) Catalog & Promos
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python shufersal_sync.py --store-id 90 --only-at-6am-ist
+          else
+            python shufersal_sync.py --store-id 90
+          fi
+
+      - name: Commit and push updated catalog & Excel if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/shufersal_haenergia_90.json data/shufersal_haenergia_90.xlsx
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(shufersal): sync Branch 90 (HaEnergia 77) catalog & Excel"
+            git push
+          fi

@@ -1,0 +1,33 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Secrets & credentials (NEVER commit!)
+.streamlit/secrets.toml
+secrets.toml
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# Local runtime state, caches & logs
+local_fridge_state.db
+local_fridge_state.db-shm
+local_fridge_state.db-wal
+fridge_state.db*
+local_backup.json
+local_backup.json.tmp
+local_db.json
+app_logs.txt
+system_audit.log
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
