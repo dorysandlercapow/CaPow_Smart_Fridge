@@ -72,6 +72,7 @@ BRAND_RU_MAP: dict[str, str] = {
     "ברמן / לחם הארץ": "Berman / Lehem HaAretz",
     "אסם": "Osem (Осем)",
     "תפוצ'יפס / דוריטוס": "Tapuchips / Doritos",
+    "אוראו / לוטוס": "Oreo / Lotus / Milka",
     "בייגלה / כרמית": "Beigel / Carmit",
     "זוגלובק": "Soglowek (Зогловек)",
     "טירת צבי": "Tirat Zvi (Тират Цви)",

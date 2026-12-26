@@ -64,38 +64,44 @@ FAMILY_HERO_IMAGES: dict[str, str] = {
 
 STAPLE_EXACT_IMAGES: dict[str, str] = {
     "חלב רגיל 3%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FBI28_L_P_56845_1.png",
-    "חלב דל שומן 1%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/HOX24_L_P_40974_1.png",
+    "חלב דל שומן 1%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/JTC18_L_P_42435_1.png",
     "חלב שיבולת שועל אלפרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QFA60_L_P_5411188127697_1.png",
-    "חלב סויה תנובה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/PNS58_L_P_7290119385607_1.png",
-    "קוטג 5%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YVA46_L_P_7290116931241_1.png",
+    "חלב סויה תנובה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/RXB32_L_P_4125578_1.png",
+    "קוטג 5%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UMK28_L_P_4127329_1.png",
     "גבינה לבנה 5%": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SGG26_L_P_48185_1.png",
-    "גבינה צהובה עמק": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/NPS26_L_P_4122683_1.png",
-    "יוגורט פרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZTY60_L_P_7290119374953_1.png",
+    "גבינה צהובה עמק": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/BSC62_L_P_7296073527473_1.png",
+    "יוגורט פרו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OEJ44_L_P_7290112336712_1.png",
     "יוגורט מולר": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AFH40_L_P_7290114313360_1.png",
     "מעדן שוקולד": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OUB48_L_P_7290104726712_1.png",
     "קולה זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
-    "פחית קוקה קולה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png",
-    "ספרייט זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EAJ38_L_P_7290110115272_1.png",
+    "פחית קוקה קולה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/YFR48_L_P_7290011017866_1.png",
+    "ספרייט זירו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ADM54_L_P_7290013585257_1.png",
     "מים מינרלים שישייה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png",
-    "סודה קרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFI32_L_P_7290110115401_1.png",
-    "קפה שחור עלית": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SLI52_L_P_7296073134541_1.png",
-    "נס קפה טסטרס צויס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CQC30_L_P_72777_1.png",
+    "סודה קרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/FDZ34_L_P_8757034_1.png",
+    "קפה שחור עלית": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ZKP22_L_P_176062_1.png",
+    "נס קפה טסטרס צויס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CPE24_L_P_72753_1.png",
     "קפסולות קפה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/APS40_L_P_8711000371183_1.png",
-    "לחם מחיטה מלאה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QDG24_L_P_574035_1.png",
+    "לחם מחיטה מלאה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QOC54_L_P_7290017304885_1.png",
     "לחם לבן פרוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QZY42_L_P_7290018500361_1.png",
     "פיתות טריות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ODR42_L_P_4685478_1.png",
     "פסטרמה חזה הודו": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png",
+    "סלמי": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CJU32_L_P_318677_1.png",
+    "קבנוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ROZ34_L_P_7290012226120_1.png",
     "עגבניות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTV50_L_P_7296073440314_1.png",
     "מלפפונים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVY60_L_P_7296073440369_1.png",
     "כרוב סגול": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
     "חציל במיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
     "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VSN20_L_P_120836_1.png",
     "ממרח פלפלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
-    "מלפפונים במלח": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VFJ38_L_P_9136982_1.png",
-    "במבה אסם": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png",
+    "טחינה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WHV56_L_P_7290106577282_1.png",
+    "במבה אסם": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/TBR24_L_P_66318_1.png",
+    "ביסלי גריל": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/SUW18_L_P_66141_1.png",
+    "תפוציפס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XGO52_L_P_7290119373253_1.png",
     "שוקולד פרה": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/XCU52_L_P_7290119390731_1.png",
     "בננות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WWC30_L_P_965253_1.png",
+    "תפוחים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/UHJ32_L_P_963518_1.png",
     "נייר סופג": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/GCC60_L_P_7290111346989_1.png",
+    "נייר טואלט": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OLT52_L_P_7290103707088_1.png",
     "סבון כלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/QYC50_L_P_4084500853553_1.png",
 }
 
@@ -372,6 +378,11 @@ def get_product_image_fast(
     Never returns `data:image/svg+xml` so DOMPurify never strips or mangles it!
     """
     _ = emoji
+    if staple_alias:
+        sa_norm = _norm_simple(staple_alias)
+        if sa_norm and sa_norm in _NORM_STAPLE_IMAGES:
+            return _NORM_STAPLE_IMAGES[sa_norm], True
+
     exact = lookup_exact_code_image(code)
     if exact:
         return exact, True
