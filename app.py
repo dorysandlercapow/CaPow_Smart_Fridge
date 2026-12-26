@@ -138,6 +138,7 @@ for key_name, default_val in [
     ("user_note", ""),
     ("add_qty", 1),
     ("add_urgent", False),
+    ("_pending_reset_inputs", False),
     ("pending_toast", None),
     ("shufersal_auto_checked_date", ""),
     ("dialog_added_count", 0),
@@ -149,6 +150,12 @@ for key_name, default_val in [
 ]:
     if key_name not in st.session_state:
         st.session_state[key_name] = default_val
+
+if st.session_state.get("_pending_reset_inputs"):
+    st.session_state["user_note"] = ""
+    st.session_state["add_qty"] = 1
+    st.session_state["add_urgent"] = False
+    st.session_state["_pending_reset_inputs"] = False
 
 
 def set_language(new_lang: str) -> None:
@@ -776,6 +783,73 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover .prod-stage img {{ transfo
     direction: {DIR_VAL} !important;
     margin-bottom: 12px;
 }}
+[class*="st-key-top_dec_"] button[kind="secondary"],
+[class*="st-key-top_inc_"] button[kind="secondary"],
+[class*="st-key-top_del_"] button[kind="secondary"],
+[class*="st-key-dec_c_"] button[kind="secondary"],
+[class*="st-key-inc_c_"] button[kind="secondary"],
+[class*="st-key-top_dec_"] button,
+[class*="st-key-top_inc_"] button,
+[class*="st-key-top_del_"] button,
+[class*="st-key-dec_c_"] button,
+[class*="st-key-inc_c_"] button {{
+    min-height: 28px !important;
+    height: 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    padding: 0 !important;
+    margin: 11px auto 0 auto !important;
+    border-radius: 8px !important;
+    font-size: 0.94rem !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #f1f5f9 !important;
+    color: #1e3a8a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+}}
+[class*="st-key-top_dec_"] button p,
+[class*="st-key-top_inc_"] button p,
+[class*="st-key-dec_c_"] button p,
+[class*="st-key-inc_c_"] button p {{
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}}
+[class*="st-key-top_dec_"] button:hover,
+[class*="st-key-top_inc_"] button:hover,
+[class*="st-key-dec_c_"] button:hover,
+[class*="st-key-inc_c_"] button:hover {{
+    background: #dbeafe !important;
+    border-color: #60a5fa !important;
+    color: #1d4ed8 !important;
+}}
+[class*="st-key-top_del_"] button[kind="secondary"],
+[class*="st-key-top_del_"] button {{
+    background: #fff5f5 !important;
+    color: #dc2626 !important;
+    border: 1px solid #fecaca !important;
+    font-size: 0.78rem !important;
+}}
+[class*="st-key-top_del_"] button p {{
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    color: #dc2626 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}}
+[class*="st-key-top_del_"] button:hover {{
+    background: #fee2e2 !important;
+    border-color: #f87171 !important;
+    color: #b91c1c !important;
+}}
 div[data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 16px !important;
     border: 1px solid #e2e8f0 !important;
@@ -801,6 +875,13 @@ div[data-testid="stAlert"] {{ direction: {DIR_VAL} !important; text-align: {ALIG
     .top-cart-header {{ padding: 10px 12px; }}
     .top-cart-title {{ font-size: 1.02rem; }}
     .top-cart-total {{ width: 100%; text-align: center !important; }}
+    [class*="st-key-top_dec_"] button,
+    [class*="st-key-top_inc_"] button,
+    [class*="st-key-top_del_"] button,
+    [class*="st-key-dec_c_"] button,
+    [class*="st-key-inc_c_"] button {{
+        margin-top: 4px !important;
+    }}
 }}
 </style>""",
     unsafe_allow_html=True,
@@ -968,9 +1049,7 @@ def add_product_to_list(
     fresh_db["shopping_list"] = cur_list
     ok, _ = save_all_data(fresh_db, api_key=JSONBIN_API_KEY, bin_id=JSONBIN_BIN_ID)
     if ok:
-        st.session_state["user_note"] = ""
-        st.session_state["add_qty"] = 1
-        st.session_state["add_urgent"] = False
+        st.session_state["_pending_reset_inputs"] = True
         st.session_state["pending_toast"] = (toast_text, "✅")
         if from_dialog:
             st.session_state["dialog_added_count"] = int(st.session_state.get("dialog_added_count", 0)) + max(1, qty)
@@ -1619,7 +1698,7 @@ with st.container(border=True):
 
             with top_cart_cols[c_pos % 2]:
                 with st.container(border=True):
-                    tc_info, tc_ctrl = st.columns([3.2, 1.45])
+                    tc_info, tc_ctrl = st.columns([3.85, 1.0])
                     with tc_info:
                         st.markdown(
                             compact_html(
@@ -1643,31 +1722,28 @@ with st.container(border=True):
                         b_dec, b_inc, b_del = st.columns(3)
                         with b_dec:
                             st.button(
-                                "➖",
+                                "−",
                                 key=f"top_dec_{orig_i}",
                                 type="secondary",
                                 on_click=adjust_cart_item_qty,
                                 args=(orig_i, -1),
-                                use_container_width=True,
                             )
                         with b_inc:
                             st.button(
-                                "➕",
+                                "+",
                                 key=f"top_inc_{orig_i}",
                                 type="secondary",
                                 on_click=adjust_cart_item_qty,
                                 args=(orig_i, 1),
-                                use_container_width=True,
                             )
                         with b_del:
                             st.button(
-                                "🗑️",
+                                "✕",
                                 key=f"top_del_{orig_i}",
                                 type="secondary",
                                 help=app_tr("del_item_help"),
                                 on_click=remove_cart_item,
                                 args=(orig_i,),
-                                use_container_width=True,
                             )
 
         deal_tips = analyze_cart_deals(enriched_cart)
@@ -1831,25 +1907,22 @@ with st.container(border=True):
                                     unsafe_allow_html=True,
                                 )
                             with r_ctrl:
-                                st.write("")
                                 m_col, p_col = st.columns(2)
                                 with m_col:
                                     st.button(
-                                        "➖",
+                                        "−",
                                         key=f"dec_c_{orig_i}",
                                         type="secondary",
                                         on_click=adjust_cart_item_qty,
                                         args=(orig_i, -1),
-                                        use_container_width=True,
                                     )
                                 with p_col:
                                     st.button(
-                                        "➕",
+                                        "+",
                                         key=f"inc_c_{orig_i}",
                                         type="secondary",
                                         on_click=adjust_cart_item_qty,
                                         args=(orig_i, 1),
-                                        use_container_width=True,
                                     )
 
                 checked_count = sum(1 for v in checked_by_orig_idx.values() if v)
