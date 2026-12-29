@@ -2,9 +2,9 @@ name: Daily Shufersal HaEnergia 77 Sync
 
 on:
   schedule:
-    # Runs at 03:00 UTC and 04:00 UTC; --only-at-6am-ist executes only when
-    # Asia/Jerusalem local time is 06:00 AM (handles both Summer IDT and Winter IST).
-    - cron: '0 3,4 * * *'
+    # Runs at 03:12 UTC and 04:12 UTC (off-minute avoids top-of-hour GitHub queue congestion);
+    # --only-at-6am-ist executes when Asia/Jerusalem local hour is 06 (handles IDT & IST).
+    - cron: '12 3,4 * * *'
   workflow_dispatch:
 
 permissions:

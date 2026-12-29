@@ -42,15 +42,8 @@ JSON_OUTPUT_PATH = os.path.join(DATA_DIR, "shufersal_haenergia_90.json")
 EXCEL_OUTPUT_PATH = os.path.join(DATA_DIR, "shufersal_haenergia_90.xlsx")
 
 
-def _build_ssl_context() -> ssl.SSLContext | None:
-    try:
-        ctx = ssl.create_default_context()
-        return ctx
-    except Exception:
-        try:
-            return ssl._create_unverified_context()
-        except Exception:
-            return None
+def _build_ssl_context() -> ssl.SSLContext:
+    return ssl.create_default_context()
 
 
 def _http_get_bytes(url: str, timeout: int = 30) -> bytes:
@@ -64,11 +57,10 @@ def _http_get_bytes(url: str, timeout: int = 30) -> bytes:
     }
     ctx = _build_ssl_context()
     last_err: Exception | None = None
-    for attempt in range(2):
+    for _attempt in range(2):
         try:
-            use_ctx = ssl._create_unverified_context() if attempt == 1 else ctx
             req = urllib.request.Request(url, headers=headers, method="GET")
-            with urllib.request.urlopen(req, timeout=timeout, context=use_ctx) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
                 return resp.read()
         except Exception as exc:
             last_err = exc
@@ -168,15 +160,21 @@ def parse_price_xml(xml_text: str) -> dict[str, dict[str, Any]]:
         except ValueError:
             unit_price = 0.0
 
-        manufacturer = fields.get("manufacturername", "").strip()
+        manufacturer = (
+            fields.get("manufacturename") or fields.get("manufacturername") or ""
+        ).strip()
         if manufacturer in ("לא ידוע", "כללי", "NULL", "null"):
             manufacturer = ""
+
+        desc = (
+            fields.get("manufactureitemdescription") or fields.get("manufactureritemdescription") or ""
+        ).strip()
 
         items_by_code[code] = {
             "code": code,
             "name": name,
             "manufacturer": manufacturer,
-            "description": fields.get("manufactureritemdescription", "").strip(),
+            "description": desc,
             "price": price,
             "unit_qty": fields.get("unitqty", "").strip(),
             "quantity": fields.get("quantity", "").strip(),
@@ -403,7 +401,32 @@ def sync_branch_catalog(
     except Exception:
         pass
 
-    # Merge promos into items
+    # 4. Harvest Shufersal Online product images BEFORE saving JSON so GitHub Actions embeds image_url in data/!
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        from image_resolver import harvest_shufersal_search_query, lookup_exact_code_image
+
+        warm_queries = [
+            "יוגורט דנונה מולר יופלה",
+            "חלב תנובה אלפרו משקה שקדים",
+            "קוטג גבינה לבנה עמק בולגרית",
+            "קוקה קולה זירו ספרייט פיוז טי",
+            "מים נביעות מי עדן סודה",
+            "קפה טסטרס קפסולות תה ויסוצקי",
+            "לחם פרוס פיתות פריכיות",
+            "פסטרמה סלמי קבנוס ביצים",
+            "חומוס טחינה מיונז מלפפונים במלח זיתים",
+            "מלפפון עגבניה כרוב אדום לימון בננה תפוח",
+            "במבה ביסלי תפוציפס בייגלה פופקורן",
+            "שוקולד פרה עוגיות חטיף חלבון",
+            "נייר סופג נייר טואלט נוזל כלים פיירי כוסות",
+        ]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(lambda q: harvest_shufersal_search_query(q, timeout=3.5), warm_queries))
+    except Exception:
+        lookup_exact_code_image = None  # type: ignore[assignment]
+
+    # Merge promos & resolved image URLs into items
     items_on_promo = 0
     enriched_items: list[dict[str, Any]] = []
     for code, item in sorted(items_by_code.items(), key=lambda kv: kv[1]["name"]):
@@ -415,13 +438,19 @@ def sync_branch_catalog(
         )
         if promo_texts:
             items_on_promo += 1
-        enriched_items.append(
-            {
-                **item,
-                "promos": promo_texts,
-                "promo_price": best_promo_price,
-            }
-        )
+        row_out: dict[str, Any] = {
+            **item,
+            "promos": promo_texts,
+            "promo_price": best_promo_price,
+        }
+        if lookup_exact_code_image is not None:
+            try:
+                resolved_u = lookup_exact_code_image(code)
+                if resolved_u:
+                    row_out["image_url"] = resolved_u
+            except Exception:
+                pass
+        enriched_items.append(row_out)
 
     now_ist = datetime.datetime.now(ISRAEL_TZ)
     catalog_payload: dict[str, Any] = {
@@ -447,22 +476,6 @@ def sync_branch_catalog(
             export_to_excel(catalog_payload, excel_path)
         except Exception as exc:
             print(f"[WARN] Excel export skipped/failed: {exc}", file=sys.stderr)
-
-    # Warm dynamic Shufersal Online product image cache for core office categories (non-blocking / best-effort)
-    try:
-        from concurrent.futures import ThreadPoolExecutor
-        from image_resolver import harvest_shufersal_search_query
-
-        warm_queries = [
-            "יוגורט דנונה מולר יופלה",
-            "חלב תנובה אלפרו קוטג",
-            "קוקה קולה זירו נביעות סודה",
-            "קפה טסטרס קפסולות לחם פסטרמה",
-        ]
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(lambda q: harvest_shufersal_search_query(q, timeout=3.0), warm_queries))
-    except Exception:
-        pass
 
     return catalog_payload
 

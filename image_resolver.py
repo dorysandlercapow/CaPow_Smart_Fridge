@@ -89,7 +89,7 @@ STAPLE_EXACT_IMAGES: dict[str, str] = {
     "קבנוס": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ROZ34_L_P_7290012226120_1.png",
     "עגבניות": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CTV50_L_P_7296073440314_1.png",
     "מלפפונים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/CVY60_L_P_7296073440369_1.png",
-    "כרוב סגול": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
+    "סלט כרוב אדום": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WRU54_L_P_7290106577541_1.png",
     "חציל במיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/INC54_L_P_7296073725411_1.png",
     "מיונז": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/VSN20_L_P_120836_1.png",
     "ממרח פלפלים": "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/WSZ58_L_P_7290106577572_1.png",
@@ -108,14 +108,24 @@ STAPLE_EXACT_IMAGES: dict[str, str] = {
 XML_ABBREV_MAP: list[tuple[str, str]] = [
     ("גב.לבנה", "גבינה לבנה"),
     ("גב.צהובה", "גבינה צהובה"),
+    ("ר.עגבניות", "רסק עגבניות "),
+    ("נ.כלים", "נוזל כלים "),
+    ("שבולת", "שיבולת"),
+    ("שוקו.", "שוקולד "),
+    ("יוגור.", "יוגורט "),
     ("גב.", "גבינה "),
     ("יוג.", "יוגורט "),
     ("מעד.", "מעדן "),
     ("מש.", "משקה "),
     ("ש.שועל", "שיבולת שועל"),
     ("שוק.", "שוקולד "),
+    ("שו.לבן", "שוקולד לבן"),
     ("מלפ.", "מלפפון "),
     ("עגב.", "עגבניות "),
+    ("עוג.", "עוגיות "),
+    ("ביסק.", "ביסקוויט "),
+    ("חטי.", "חטיף "),
+    ("חט.", "חטיף "),
 ]
 
 
@@ -175,8 +185,6 @@ PRODUCT_LINE_FALLBACKS: list[tuple[list[str], str]] = [
     (["קוקה", "קולה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/EFZ40_L_P_7290110115418_1.png"),
     (["נביעות"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png"),
     (["מי", "עדן"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/DKI44_L_P_7290110114855_1.png"),
-    (["פסטרמה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/OTX32_L_P_6742292_1.png"),
-    (["חומוס"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/ITA64_L_P_7296073725565_1.png"),
     (["במבה"], "https://res.cloudinary.com/shufersal/image/upload/f_auto,q_auto/v1551800922/prod/product_images/products_large/AIZ46_L_P_7290118426240_1.png"),
 ]
 
@@ -188,9 +196,13 @@ def _norm_simple(text: str) -> str:
     for abbr, full in XML_ABBREV_MAP:
         t = t.replace(abbr, full)
     t = t.replace('"', "").replace("״", "").replace("'", "").replace("׳", "")
-    # Separate Hebrew letters glued to numbers in POS XML (e.g. "שוקולד135ג" -> "שוקולד 135 ג")
+    # Split Hebrew<->Latin, %<->letter, and letter<->digit boundaries + POS dots
+    t = re.sub(r"(%)([\u0590-\u05ffa-z])", r"\1 \2", t)
+    t = re.sub(r"([\u0590-\u05ff])([a-z])", r"\1 \2", t)
+    t = re.sub(r"([a-z])([\u0590-\u05ff])", r"\1 \2", t)
     t = re.sub(r"([\u0590-\u05ffa-z])(\d)", r"\1 \2", t)
     t = re.sub(r"(\d)([\u0590-\u05ffa-z])", r"\1 \2", t)
+    t = re.sub(r"\.(?!\d)|(?<!\d)\.", " ", t)
     # Strip POS weight/volume tokens (but keep fat percentages like 3%, 5%)
     t = re.sub(r"\b\d+(?:\.\d+)?\s*(?:גרם|גר|ג|מל|מ|ליטר|ל|קג|יח)\b", " ", t)
     t = re.sub(r"[^\u0590-\u05ffa-z0-9% ]+", " ", t)
@@ -322,6 +334,15 @@ def lookup_exact_code_image(code: str) -> str | None:
     return None
 
 
+_HEB_FINAL_MAP: dict[str, str] = {"כ": "ך", "מ": "ם", "נ": "ן", "פ": "ף", "צ": "ץ"}
+
+
+def _stem_final_heb(stem: str) -> str:
+    if stem and stem[-1] in _HEB_FINAL_MAP:
+        return stem[:-1] + _HEB_FINAL_MAP[stem[-1]]
+    return stem
+
+
 def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str = "") -> str | None:
     """Fast local fallback matching product name & brand against the 640+ pre-seeded Shufersal products."""
     for candidate_name in (staple_alias, name):
@@ -332,35 +353,93 @@ def lookup_fuzzy_seed_image(name: str, manufacturer: str = "", staple_alias: str
     q_name = _norm_simple(name) or _norm_simple(staple_alias)
     if not q_name:
         return None
-    norm_q = _norm_simple(f"{name} {manufacturer} {staple_alias}")
-    q_parts = [w for w in q_name.split(" ") if len(w) >= 2 and w != "בטעם"]
+    # Ignore composite multi-brand labels (e.g. 'ברמן / לחם הארץ') so they don't pollute token scoring
+    clean_mfg = "" if "/" in (manufacturer or "") else manufacturer
+    norm_q = _norm_simple(f"{name} {clean_mfg} {staple_alias}")
+    pack_words = {"מארז", "שישיית", "שישיה", "רביעיית", "זוג", "יחידת"}
+    q_parts = [w for w in q_name.split(" ") if len(w) >= 2 and w not in ("בטעם", "טעם", "ללא", "סוכר") and w not in pack_words]
     if not q_parts:
         return None
     head = q_parts[0]
-    q_set = set(norm_q.split(" ")) - {"", "בטעם"}
+    head_stems = {head}
+    if len(head) >= 5 and (head.endswith("ים") or head.endswith("ות")):
+        raw_st = head[:-2]
+        head_stems.add(raw_st)
+        head_stems.add(_stem_final_heb(raw_st))
+    q_set = set(norm_q.split(" ")) - {"", "בטעם", "טעם"}
+
+    dairy_cup_words = {"יוגורט", "מעדן", "מילקי", "דני", "דנונה", "מולר", "יופלה", "גמדים", "אקטימל"}
+    q_is_dairy_cup = bool(q_set & dairy_cup_words)
+    signature_brands = (
+        "אוראו", "לוטוס", "מילקה", "קינדר", "נוטלה", "לואקר", "פתיבר", "ערגליות", "קרמבו",
+        "ביסלי", "במבה", "דוריטוס", "תפוציפס", "ציטוס", "מילקי", "מקופלת",
+        "רד", "בול", "מונסטר", "לינדט", "פפה", "פרה", "עלית", "זוגלובק", "יחיעם",
+        "סימפוניה", "נפוליאון", "לאבנה", "חלומי", "בולגרית", "גבע", "כנען",
+        "סודה", "קפוצינו", "נטול", "טסטרס", "טודיי", "פנגיאה", "מרקש",
+    )
 
     best_score = 0.0
     best_url: str | None = None
     for s_toks, s_name, s_full, url in _SEED_NAME_INDEX:
-        if head not in s_toks and not any(t.startswith(head) or head.startswith(t) for t in s_toks if len(t) >= 3):
+        # Single-word queries (e.g. 'לימון') may only match exact single-word seed items
+        if len(q_parts) == 1 and s_name != q_name:
             continue
+
+        s_name_parts = [w for w in s_name.split(" ") if w and not w.isdigit() and w not in pack_words]
+        s_head = s_name_parts[0] if s_name_parts else ""
+        if s_head not in head_stems:
+            continue
+
+        if any(sig in s_toks and sig not in q_set for sig in signature_brands):
+            continue
+
+        # Block cross-category collisions (e.g. fresh lemon -> lemon yogurt, cookies -> yogurt, bread -> pita)
+        if (s_toks & dairy_cup_words) and not q_is_dairy_cup:
+            continue
+        if q_is_dairy_cup and not (s_toks & dairy_cup_words):
+            continue
+        if ("שקדים" in q_set or "שקד" in q_set) and not ({"שקדים", "שקד"} & s_toks):
+            continue
+        if "סויה" in s_toks and "סויה" not in q_set:
+            continue
+        if "שיבולת" in s_toks and "שיבולת" not in q_set:
+            continue
+        if head == "לחם" and ({"פיתות", "פיתה", "לחמניות", "לחמניה"} & s_toks):
+            continue
+        if "חלבון" in s_toks and not ({"חלבון", "פרו", "pro", "פרוטאין"} & q_set):
+            continue
+        if head == "שוקולד" and not ({"עוגיות", "ביסקוויט", "אוראו", "לוטוס"} & q_set) and (
+            {"אוראו", "לוטוס", "עוגיות", "ביסקוויט"} & s_toks
+        ):
+            continue
+        if ({"ציפס", "חטיף", "מיץ", "נקטר", "סירופ", "במלח", "חמוץ"} & q_set) and not (
+            {"ציפס", "חטיף", "מיץ", "נקטר", "סירופ", "במלח", "חמוץ", "במבה", "ביסלי", "תפוציפס"} & s_toks
+        ):
+            continue
+
         overlap = len(q_set & s_toks)
         if overlap == 0:
             continue
         score = overlap / max(1, len(q_parts))
+        if s_head in head_stems:
+            score += 0.18
         if q_name in s_full or s_name in norm_q:
-            score += 0.35
+            score += 0.25
         if score > best_score:
             best_score = score
             best_url = url
 
-    if best_score >= 0.62 and best_url:
+    if best_score >= 0.78 and best_url:
         return best_url
 
-    # Product-line fallback (e.g. new limited-edition Milky / Danone PRO / Muller flavor)
+    # Product-line fallback (only when actual product line matches, never cross-category!)
     all_words = set(norm_q.split(" "))
     for req_tokens, line_url in PRODUCT_LINE_FALLBACKS:
         if all(rt in all_words for rt in req_tokens):
+            if req_tokens[0] in ("מילקי", "דני", "דנונה", "מולר", "יופלה", "אקטימל") and (
+                {"משקה", "קייק", "עוגה"} & all_words
+            ):
+                continue
             return line_url
 
     return None

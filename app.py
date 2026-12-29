@@ -1370,7 +1370,17 @@ def render_visual_product_grid(
                         image_url=img_url if is_safe_img_url(img_url) else "",
                         from_dialog=inside_dialog,
                     )
-                    st.rerun()
+                    if inside_dialog:
+                        try:
+                            st.rerun(scope="fragment")
+                        except Exception:
+                            st.rerun()
+                    else:
+                        st.rerun()
+
+
+def _increment_shelf_limit(limit_state_key: str) -> None:
+    st.session_state[limit_state_key] = int(st.session_state.get(limit_state_key, 18)) + 18
 
 
 # --- חווית המדף הוויזואלי (תומך עברית RTL ורוסית LTR ב-100%) ---
@@ -1384,8 +1394,14 @@ def render_family_shelf_explorer(
     scope_prefix = f"dlg_{LANG}_{family_id}" if inside_dialog else f"inl_{LANG}_{family_id}"
 
     search_key = f"{scope_prefix}_q"
-    if preset_search and search_key not in st.session_state:
-        st.session_state[search_key] = disp_name(preset_search) if IS_RU else preset_search
+    forced_preset = st.session_state.pop("_force_shelf_preset", None)
+    if forced_preset and forced_preset[0] == family_id:
+        st.session_state[search_key] = forced_preset[1]
+        st.session_state.pop(f"{scope_prefix}_brand", None)
+        st.session_state.pop(f"{scope_prefix}_sub", None)
+        st.session_state[f"{scope_prefix}_limit"] = 18
+    elif preset_search and search_key not in st.session_state:
+        st.session_state[search_key] = preset_search
 
     base_scan = browse_family_inventory(family_id=family_id, indexed_catalog=shufersal_index)
 
@@ -1500,20 +1516,29 @@ def render_family_shelf_explorer(
     )
 
     if len(items_matched) > show_n:
-        if st.button(
+        st.button(
             tr(LANG, "load_more", rem=len(items_matched) - show_n),
             key=f"{scope_prefix}_more",
             type="secondary",
+            on_click=_increment_shelf_limit,
+            args=(limit_key,),
             use_container_width=True,
-        ):
-            st.session_state[limit_key] = show_n + 18
+        )
+
+
+_frag_decorator = getattr(st, "fragment", lambda fn: fn)
+
+
+@_frag_decorator
+def _render_modal_fragment_body(family_id: str, preset_search: str = "") -> None:
+    render_family_shelf_explorer(family_id=family_id, preset_search=preset_search, inside_dialog=True)
 
 
 if hasattr(st, "dialog"):
 
     @st.dialog(tr(LANG, "modal_title"), width="large")
     def open_visual_shelf_modal(family_id: str, preset_search: str = "") -> None:
-        render_family_shelf_explorer(family_id=family_id, preset_search=preset_search, inside_dialog=True)
+        _render_modal_fragment_body(family_id=family_id, preset_search=preset_search)
 
 else:
 
@@ -2197,12 +2222,19 @@ with tab_office_quick:
                             m_info = match_product_in_branch(p_name_he, shufersal_index)
                             best_m = m_info.get("best_match")
                             matched_code = best_m.get("code", "") if best_m else ""
-                            img_u, _ = get_product_image_fast(
-                                code=matched_code,
-                                name=best_m.get("name", p_name_he) if best_m else p_name_he,
-                                emoji=p_emj,
-                                staple_alias=p_name_he,
-                            )
+                            img_u = (best_m or {}).get("image_url", "")
+                            if not img_u or not is_safe_img_url(img_u):
+                                img_u, _ = get_product_image_fast(
+                                    code=matched_code,
+                                    name=best_m.get("name", p_name_he) if best_m else p_name_he,
+                                    emoji=p_emj,
+                                    staple_alias=p_name_he,
+                                )
+                            if not img_u and best_m and matched_code:
+                                live_map = resolve_images_for_items(
+                                    [best_m], context_query=p_name_he, max_network_skus=2
+                                )
+                                img_u = live_map.get(matched_code, "")
                             vis_html = render_product_visual_html(
                                 img_url=img_u,
                                 alt_text=p_name_loc,
@@ -2255,7 +2287,62 @@ with tab_office_quick:
                                 use_container_width=True,
                             )
                             target_fam = map_office_item_to_family_id(p_name_he, cat_name_he)
-                            head_word = p_name_he.split(" ")[0]
+                            _staple_q_map = {
+                                "חלב שיבולת שועל אלפרו": "שיבולת שועל",
+                                "חלב סויה תנובה": "סויה",
+                                "נס קפה טסטרס צ'ויס": "קפה נמס",
+                                "קפה שחור עלית": "קפה טורקי",
+                                "פחית קוקה קולה": "קולה",
+                                "מים מינרלים (שישייה)": "מים",
+                                "סודה קרה": "סודה",
+                                "כרוב סגול": "כרוב",
+                                "מלפפונים במלח": "במלח",
+                                "ממרח פלפלים": "פלפל",
+                                "נייר סופג": "מגבות נייר",
+                                "נייר טואלט": "טואלט",
+                                "סבון כלים": "כלים",
+                            }
+                            preset_q = _staple_q_map.get(p_name_he, p_name_he.split(" ")[0])
+                            if IS_RU:
+                                _ru_q_map = {
+                                    "חלב": "молоко",
+                                    "שיבולת שועל": "овсяное",
+                                    "סויה": "соевое",
+                                    "קוטג'": "коттедж",
+                                    "גבינה": "сыр",
+                                    "יוגורט": "йогурт",
+                                    "מעדן": "десерт",
+                                    "קולה": "кола",
+                                    "ספרייט": "спрайт",
+                                    "מים": "вода",
+                                    "סודה": "содовая",
+                                    "קפה טורקי": "черный кофе",
+                                    "קפה נמס": "растворимый",
+                                    "קפסולות": "капсулы",
+                                    "לחם": "хлеб",
+                                    "פיתות": "питы",
+                                    "פסטרמה": "пастрама",
+                                    "סלמי": "салями",
+                                    "קבנוס": "кабанос",
+                                    "עגבניות": "помидоры",
+                                    "מלפפונים": "огурцы",
+                                    "כרוב": "капуста",
+                                    "חציל": "חומוס" if False else "",
+                                    "מיונז": "майонез",
+                                    "פלפל": "перец",
+                                    "במלח": "соленые",
+                                    "טחינה": "тхина",
+                                    "במבה": "бамба",
+                                    "ביסלי": "бисли",
+                                    "תפוצ'יפס": "чипсы",
+                                    "שוקולד": "шоколад",
+                                    "בננות": "бананы",
+                                    "תפוחים": "яблоки",
+                                    "מגבות נייר": "полотенца",
+                                    "טואלט": "туалетная",
+                                    "כלים": "посуды",
+                                }
+                                preset_q = _ru_q_map.get(preset_q, "")
                             if st.button(
                                 tr(LANG, "pick_brand_type_btn"),
                                 key=f"q_var_{cat_name_he}_{idx}_{p_name_he}",
@@ -2263,7 +2350,8 @@ with tab_office_quick:
                                 use_container_width=True,
                             ):
                                 st.session_state["dialog_added_count"] = 0
-                                open_visual_shelf_modal(target_fam, preset_search=head_word)
+                                st.session_state["_force_shelf_preset"] = (target_fam, preset_q)
+                                open_visual_shelf_modal(target_fam, preset_search=preset_q)
 
 with tab_smart_deals:
     insights = compute_smart_insights(db_data)

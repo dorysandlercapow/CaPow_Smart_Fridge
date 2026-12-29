@@ -45,22 +45,27 @@ jobs:
           print("Secret scan passed (0 hardcoded credentials).")
           PY
 
-      - name: Compile all Python modules & verify taxonomy/staple integrity
+      - name: Compile all Python modules & verify live Branch 90 + Seed taxonomy
         run: |
           python -m py_compile *.py
           python - <<'PY'
           import smart_engine as se
           import image_resolver as ir
+          import shufersal_sync as ss
           import storage
-          idx = se.build_search_index(None)
-          assert len(idx) >= 500, "Expected seeded Shufersal index >= 500 items"
-          for fam in se.SMART_FAMILIES:
-              items = se.browse_family_inventory(fam["id"], idx)["items"]
-              assert len(items) > 0, f"Shelf {fam['id']} is empty!"
+
+          for label, cat_data in [("seed", None), ("branch90", ss.load_cached_branch_catalog())]:
+              if label == "branch90" and not cat_data:
+                  continue
+              idx = se.build_search_index(cat_data)
+              assert len(idx) >= 500, f"Expected >=500 items in {label}"
+              for fam in se.SMART_FAMILIES:
+                  items = se.browse_family_inventory(fam["id"], idx)["items"]
+                  assert len(items) > 0, f"Shelf {fam['id']} is empty in {label}!"
           for cat, items in storage.DEFAULT_CATEGORIES.items():
               for it in items:
                   if it["name"] != "אחר":
-                      u, ok = ir.get_product_image_fast(name=it["name"], staple_alias=it["name"])
+                      u, _ = ir.get_product_image_fast(name=it["name"], staple_alias=it["name"])
                       assert not u or ir.is_trusted_image_url(u), f"Untrusted URL for {it['name']}: {u}"
-          print("All syntax, taxonomy, and image host checks passed!")
+          print("All syntax, seed + live Branch 90 taxonomy, and image host checks passed!")
           PY
